@@ -79,10 +79,19 @@
                     <input type="email" id="login-email" required placeholder="guru@mismqannuur.sch.id" class="w-full bg-navy-950/90 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Kata Sandi</label>
-                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-navy-950/90 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-medium text-slate-400">Kata Sandi</label>
+                        <button type="button" onclick="handleResetPassword()" class="text-[11px] text-emerald-400 hover:underline font-medium">Lupa Kata Sandi?</button>
+                    </div>
+                    <div class="relative">
+                        <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-navy-950/90 border border-white/10 rounded-xl px-4 py-3 pr-11 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1" title="Lihat Kata Sandi">
+                            <i id="eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
                 </div>
                 <div id="login-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3"></div>
+                <div id="login-info" class="hidden text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3"></div>
                 <button type="submit" id="btn-login-submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold py-3.5 rounded-xl transition shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2">
                     <i data-lucide="log-in" class="w-4 h-4"></i>
                     <span>Masuk ke Aplikasi</span>
@@ -827,7 +836,7 @@
     <!-- ======================= LOGIC & FIREBASE CLOUD SYNC ======================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signInWithCustomToken, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signInWithCustomToken, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Konfigurasi Firebase Asli (guru-digital-annuur)
@@ -958,14 +967,48 @@
         }
 
         // ==================== AUTENTIKASI ====================
+        window.togglePasswordVisibility = function() {
+            const inp = document.getElementById('login-password');
+            const icon = document.getElementById('eye-icon');
+            if (!inp) return;
+            const isHidden = inp.type === 'password';
+            inp.type = isHidden ? 'text' : 'password';
+            if (icon) icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+            safeCreateIcons();
+        };
+
+        window.handleResetPassword = async function() {
+            const email = document.getElementById('login-email').value.trim();
+            const errBox = document.getElementById('login-error');
+            const infoBox = document.getElementById('login-info');
+            errBox.classList.add('hidden');
+            infoBox.classList.add('hidden');
+
+            if (!email) {
+                errBox.innerText = "Masukkan alamat email akun guru terlebih dahulu untuk mengirim tautan reset sandi.";
+                errBox.classList.remove('hidden');
+                return;
+            }
+            try {
+                await sendPasswordResetEmail(auth, email);
+                infoBox.innerText = `Tautan pengaturan ulang kata sandi telah dikirim ke ${email}. Silakan periksa Kotak Masuk atau folder Spam email Anda.`;
+                infoBox.classList.remove('hidden');
+            } catch (err) {
+                errBox.innerText = `Gagal mengirim email reset (${err.code || err.message}).`;
+                errBox.classList.remove('hidden');
+            }
+        };
+
         window.handleLogin = async function(e) {
             e.preventDefault();
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
             const errBox = document.getElementById('login-error');
+            const infoBox = document.getElementById('login-info');
             const btn = document.getElementById('btn-login-submit');
 
             errBox.classList.add('hidden');
+            infoBox.classList.add('hidden');
             btn.disabled = true;
             btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Memverifikasi...</span>`;
             safeCreateIcons();
@@ -973,7 +1016,17 @@
             try {
                 await signInWithEmailAndPassword(auth, email, password);
             } catch (err) {
-                errBox.innerText = "Email atau kata sandi tidak cocok. Pastikan akun sudah terdaftar di Firebase Auth.";
+                let pesan = "Gagal masuk ke aplikasi.";
+                if (err.code === 'auth/unauthorized-domain') {
+                    pesan = `Domain "${window.location.hostname}" belum diizinkan di Firebase Console > Authentication > Settings > Authorized domains.`;
+                } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+                    pesan = `Email atau kata sandi salah (${err.code}). Klik ikon mata untuk mengecek sandi atau klik "Lupa Kata Sandi?".`;
+                } else if (err.code === 'auth/too-many-requests') {
+                    pesan = "Terlalu banyak percobaan login gagal. Tunggu beberapa menit atau klik 'Lupa Kata Sandi?'.";
+                } else {
+                    pesan = `Error Firebase: ${err.code || err.message}`;
+                }
+                errBox.innerText = pesan;
                 errBox.classList.remove('hidden');
                 btn.disabled = false;
                 btn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Masuk ke Aplikasi</span>`;
