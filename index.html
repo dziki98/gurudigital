@@ -148,6 +148,8 @@
                     <div class="flex flex-wrap gap-1.5">
                         <button type="button" onclick="setQuickKolomName('UH 2')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition">+ UH 2</button>
                         <button type="button" onclick="setQuickKolomName('UH 3')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition">+ UH 3</button>
+                        <button type="button" onclick="setQuickKolomName('STS')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition">+ STS</button>
+                        <button type="button" onclick="setQuickKolomName('SAS')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition">+ SAS</button>
                         <button type="button" onclick="setQuickKolomName('Tugas 1')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition">+ Tugas 1</button>
                         <button type="button" onclick="setQuickKolomName('Praktik')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition">+ Praktik</button>
                         <button type="button" onclick="setQuickKolomName('Hafalan')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition">+ Hafalan</button>
@@ -445,7 +447,7 @@
                         <div class="flex flex-wrap items-center gap-3">
                             <div>
                                 <label class="block text-xs text-slate-400 mb-1">Mata Pelajaran</label>
-                                <select id="absen-mapel-select" onchange="renderAbsensi()" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-emerald-400 font-medium focus:outline-none focus:border-emerald-500"></select>
+                                <select id="absen-mapel-select" onchange="onMapelChange('absen')" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-emerald-400 font-medium focus:outline-none focus:border-emerald-500"></select>
                             </div>
                             <div>
                                 <label class="block text-xs text-slate-400 mb-1">Pilih Kelas</label>
@@ -456,46 +458,48 @@
                                 <input type="date" id="absen-tanggal" onchange="renderAbsensi()" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
                             </div>
                         </div>
-
                         <div class="flex flex-wrap items-center gap-2.5">
-                            <button onclick="markAllPresent()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition flex items-center gap-1.5">
-                                <i data-lucide="check-check" class="w-4 h-4 text-emerald-400"></i>
+                            <button onclick="markAllPresent()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition">
                                 Hadir Semua
+                            </button>
+                            <button onclick="exportAbsensiXLSX()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+                                Unduh Rekap (.xlsx)
                             </button>
                             <button onclick="saveAbsensi()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/40">
                                 <i data-lucide="save" class="w-4 h-4"></i>
-                                Simpan Presensi
+                                Simpan Absensi
                             </button>
                         </div>
                     </div>
 
-                    <!-- Daftar Siswa Absensi -->
-                    <div id="absensi-list" class="divide-y divide-slate-700/70 mt-2"></div>
+                    <!-- Daftar Siswa Absen -->
+                    <div id="absensi-list" class="divide-y divide-slate-700/70 mt-4"></div>
 
-                    <!-- Rekap Singkat Bawah -->
-                    <div class="mt-6 pt-4 border-t border-slate-700 flex flex-wrap justify-between items-center text-xs text-slate-400 gap-2">
-                        <span id="absen-summary">Hadir: 0 | Sakit: 0 | Izin: 0 | Alpa: 0</span>
-                        <span>*Status presensi tersimpan otomatis ke Cloud</span>
+                    <!-- Ringkasan Absensi -->
+                    <div class="mt-6 pt-4 border-t border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                        <span id="absen-summary">Mapel Akidah Akhlak • Hadir: 0 | Sakit: 0 | Izin: 0 | Alpa: 0</span>
+                        <span>Data presensi otomatis tersinkronisasi ke Cloud</span>
                     </div>
                 </div>
             </section>
 
-            <!-- ==================== TAB 4: DAFTAR NILAI ==================== -->
+            <!-- ==================== TAB 4: PENILAIAN ==================== -->
             <section id="tab-nilai" class="tab-content hidden fade-in space-y-6">
                 <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-700">
                         <div class="flex flex-wrap items-center gap-3">
                             <div>
                                 <label class="block text-xs text-slate-400 mb-1">Mata Pelajaran</label>
-                                <select id="nilai-mapel-select" onchange="renderNilai()" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-emerald-400 font-medium focus:outline-none focus:border-emerald-500"></select>
+                                <select id="nilai-mapel-select" onchange="onMapelChange('nilai')" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-emerald-400 font-medium focus:outline-none focus:border-emerald-500"></select>
                             </div>
                             <div>
-                                <label class="block text-xs text-slate-400 mb-1">Pilih Kelas Penilaian</label>
+                                <label class="block text-xs text-slate-400 mb-1">Pilih Kelas</label>
                                 <select id="nilai-kelas-select" onchange="renderNilai()" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2.5">
-                            <button onclick="openTambahKolomNilaiModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/30">
+                            <button onclick="openTambahKolomNilaiModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-medium transition flex items-center gap-1.5">
                                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
                                 Tambah Jenis Penilaian
                             </button>
@@ -698,6 +702,10 @@
                                 <input type="text" id="prof-kepala" value="H. Muhammad Ridwan, M.Pd." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white">
                             </div>
                             <div>
+                                <label class="block text-xs text-slate-400 mb-1">NIP/NPK Kepala Madrasah</label>
+                                <input type="text" id="prof-kepala-nip" placeholder="Masukkan NIP/NPK Kepala Madrasah" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500">
+                            </div>
+                            <div>
                                 <label class="block text-xs text-slate-400 mb-1">Alamat Madrasah</label>
                                 <input type="text" id="prof-alamat" value="Jl. Pesantren MQ An-Nuur, Kab. Subang, Jawa Barat" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white">
                             </div>
@@ -722,7 +730,7 @@
                             </div>
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs text-slate-400 mb-1">NIP / PegID</label>
+                                    <label class="block text-xs text-slate-400 mb-1">NIP/NPK</label>
                                     <input type="text" id="prof-guru-nip" value="199205142019031008" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white">
                                 </div>
                                 <div>
@@ -731,14 +739,14 @@
                                 </div>
                             </div>
                             <!-- Daftar Mata Pelajaran Diampu -->
-                            <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/80 space-y-2.5">
+                            <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/80 space-y-3">
                                 <div class="flex items-center justify-between">
-                                    <label class="text-xs font-semibold text-white">Daftar Mata Pelajaran Diampu</label>
-                                    <span class="text-[11px] text-emerald-400">Muncul di Absen & Nilai</span>
+                                    <label class="text-xs font-semibold text-white">Daftar Mata Pelajaran & Kelas Ampuan</label>
+                                    <span class="text-[11px] text-emerald-400">Filter otomatis di Absen & Nilai</span>
                                 </div>
-                                <div id="profil-mapel-list" class="flex flex-wrap gap-1.5"></div>
-                                <div class="flex gap-2">
-                                    <input type="text" id="input-tambah-mapel" placeholder="Tambah mapel baru (misal: Fiqih)..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                                <div id="profil-mapel-list" class="space-y-2"></div>
+                                <div class="flex gap-2 pt-1">
+                                    <input type="text" id="input-tambah-mapel" placeholder="Tambah mapel baru (misal: Koding)..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
                                     <button type="button" onclick="addMapelItem()" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-medium transition">
                                         + Tambah
                                     </button>
@@ -779,20 +787,20 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Reset Data Nilai Per Semester -->
+                        <!-- Reset Data Nilai & Absensi Per Semester -->
                         <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
                             <div>
                                 <div class="flex items-center justify-between mb-2">
-                                    <span class="text-sm font-bold text-amber-400">1. Tutup Semester (Hapus Data Nilai)</span>
+                                    <span class="text-sm font-bold text-amber-400">1. Tutup Semester (Hapus Nilai & Absen)</span>
                                     <span class="text-[11px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">Tiap Semester</span>
                                 </div>
                                 <p class="text-xs text-slate-400 leading-relaxed mb-4">
-                                    Mengosongkan seluruh nilai penilaian (UH 1, UH 2, STS, SAS, dll) untuk memulai semester baru. <strong>Data siswa, kelas, dan modul ajar tetap aman.</strong>
+                                    Mengosongkan seluruh data nilai penilaian dan riwayat absensi untuk memulai semester baru. <strong>Data siswa, kelas, dan modul ajar tetap aman.</strong>
                                 </p>
                             </div>
                             <button onclick="confirmResetNilai()" class="w-full py-2.5 px-4 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition flex items-center justify-center gap-2">
                                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                                Reset Nilai & Ganti Semester
+                                Reset Nilai, Absen & Ganti Semester
                             </button>
                         </div>
 
@@ -811,6 +819,30 @@
                                 <i data-lucide="trending-up" class="w-4 h-4"></i>
                                 Proses Naik Kelas & Tahun Baru
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- Cadangan & Pemulihan Data (Backup & Restore JSON) -->
+                    <div class="bg-slate-900/90 border border-emerald-500/30 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <i data-lucide="database-backup" class="w-4 h-4 text-emerald-400"></i>
+                                <span class="text-sm font-bold text-emerald-400">Cadangan Data Lengkap (Backup & Restore)</span>
+                            </div>
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                Simpan seluruh data (Siswa, Nilai, Absen, Kolom Penilaian, & Profil) ke file cadangan <strong>.json</strong> agar aman 100% kapan pun Anda merevisi aplikasi.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" onclick="downloadBackupJSON()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-lg shadow-emerald-950/40">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                Backup (.json)
+                            </button>
+                            <label for="restore-json-input" class="cursor-pointer px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+                                <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i>
+                                Restore Backup
+                                <input type="file" id="restore-json-input" accept=".json" onchange="handleRestoreJSON(event)" class="hidden">
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -870,6 +902,8 @@
 
         let currentUser = null;
         let unsubscribeData = null;
+        let hasLoadedFromCloud = false;
+        let cloudHasStudents = false;
 
         // ==========================================
         // 1. STATE & DATA INITIALIZATION
@@ -881,160 +915,56 @@
         }
 
         const defaultAssessmentTypes = [
-            { id: "uh1", label: "UH 1" },
-            { id: "sts", label: "STS" },
-            { id: "sas", label: "SAS" }
+            { id: "uh1", label: "UH 1" }
         ];
 
-        const defaultStudents = [
-            { id: 1, nama: "Ahmad Zaki Al-Ghifari", nisn: "0145829101", kelas: "Kelas 4", absen: "H", scores: { uh1: 88, sts: 85, sas: 90 } },
-            { id: 2, nama: "Aisyah Humaira Zahra", nisn: "0145829102", kelas: "Kelas 4", absen: "H", scores: { uh1: 92, sts: 90, sas: 94 } },
-            { id: 3, nama: "Muhammad Rizky Pratama", nisn: "0145829103", kelas: "Kelas 4", absen: "S", scores: { uh1: 80, sts: 78, sas: 82 } },
-            { id: 4, nama: "Siti Fatimah Az-Zahra", nisn: "0145829104", kelas: "Kelas 4", absen: "H", scores: { uh1: 85, sts: 86, sas: 88 } }
-        ];
+        const defaultStudents = [];
 
         const defaultAkademik = {
             sekolahNama: "MIS MQ AN-NUUR",
             sekolahNsm: "111232130045",
             sekolahNpsn: "60708912",
             sekolahKepala: "H. Muhammad Ridwan, M.Pd.",
+            sekolahKepalaNip: "",
             sekolahAlamat: "Jl. Pesantren MQ An-Nuur, Kab. Subang, Jawa Barat",
             sekolahLogo: "",
             guruNama: "Ustadz Ahmad Fauzi, S.Pd.I",
             guruNip: "199205142019031008",
             guruMapel: "Akidah Akhlak & Fiqih",
             mapelList: ["Akidah Akhlak", "Fiqih"],
+            mapelClasses: {},
             tahun: "2026/2027",
             semester: "Semester Ganjil"
         };
 
-        let assessmentTypes = [...defaultAssessmentTypes];
+        let students = JSON.parse(JSON.stringify(defaultStudents));
         let assessmentTypesByScope = {};
-        let students = [];
         let akademik = { ...defaultAkademik };
         let selectedStudentIds = new Set();
         let modalCallback = null;
 
-        function getAssessmentScopeKey(mapel, kelas) {
-            const m = mapel || (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
-            const k = kelas || "ALL";
-            return `${m}__${k}`;
+        function getScopeKey(mapel, kelas) {
+            return `${mapel || 'Akidah Akhlak'}__${kelas || 'Kelas 4'}`;
         }
 
         function getAssessmentColumns(mapel, kelas) {
-            const key = getAssessmentScopeKey(mapel, kelas);
-            if (assessmentTypesByScope && Array.isArray(assessmentTypesByScope[key]) && assessmentTypesByScope[key].length > 0) {
-                return assessmentTypesByScope[key];
+            const key = getScopeKey(mapel, kelas);
+            if (!assessmentTypesByScope[key] || !Array.isArray(assessmentTypesByScope[key]) || assessmentTypesByScope[key].length === 0) {
+                return defaultAssessmentTypes.map(c => ({ ...c }));
             }
-            return (Array.isArray(assessmentTypes) && assessmentTypes.length > 0)
-                ? assessmentTypes.map(c => ({ ...c }))
-                : defaultAssessmentTypes.map(c => ({ ...c }));
+            return assessmentTypesByScope[key];
         }
 
         function setAssessmentColumns(mapel, kelas, cols) {
-            const key = getAssessmentScopeKey(mapel, kelas);
-            if (!assessmentTypesByScope) assessmentTypesByScope = {};
+            const key = getScopeKey(mapel, kelas);
             assessmentTypesByScope[key] = cols;
         }
 
-        function setSyncIndicator(status) {
-            const badge = document.getElementById('cloud-sync-badge');
-            if (!badge) return;
-            if (status === 'saving') {
-                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20";
-                badge.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin"></i><span class="hidden sm:inline">Menyimpan...</span>`;
-            } else if (status === 'error') {
-                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-red-500/10 text-red-400 border border-red-500/20";
-                badge.innerHTML = `<i data-lucide="cloud-off" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Offline</span>`;
-            } else {
-                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20";
-                badge.innerHTML = `<i data-lucide="cloud" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Cloud Aktif</span>`;
-            }
-            safeCreateIcons();
-        }
-
-        async function saveAllToCloud() {
-            if (!currentUser) return;
-            setSyncIndicator('saving');
-            try {
-                const userDocRef = doc(db, 'guru_digital_data', currentUser.uid);
-                await setDoc(userDocRef, {
-                    students: JSON.stringify(students),
-                    assessmentTypes: JSON.stringify(assessmentTypes),
-                    assessmentTypesByScope: JSON.stringify(assessmentTypesByScope),
-                    akademik: akademik,
-                    updatedAt: new Date().toISOString()
-                }, { merge: true });
-                setSyncIndicator('synced');
-            } catch (err) {
-                console.error("Cloud save error:", err);
-                setSyncIndicator('error');
-                showToast("Gagal menyinkronkan ke Cloud. Periksa koneksi internet.", "info");
-            }
-        }
-
-        function startCloudListener(uid) {
-            if (unsubscribeData) unsubscribeData();
-            const userDocRef = doc(db, 'guru_digital_data', uid);
-            unsubscribeData = onSnapshot(userDocRef, (snapshot) => {
-                if (snapshot.exists()) {
-                    const data = snapshot.data();
-                    if (data.students) {
-                        try {
-                            students = JSON.parse(data.students);
-                        } catch (e) {
-                            students = [];
-                        }
-                    }
-                    if (data.assessmentTypes) {
-                        try {
-                            assessmentTypes = JSON.parse(data.assessmentTypes);
-                        } catch (e) {
-                            assessmentTypes = [...defaultAssessmentTypes];
-                        }
-                    }
-                    if (data.assessmentTypesByScope) {
-                        try {
-                            assessmentTypesByScope = JSON.parse(data.assessmentTypesByScope);
-                        } catch (e) {
-                            assessmentTypesByScope = {};
-                        }
-                    } else {
-                        assessmentTypesByScope = {};
-                    }
-                    if (data.akademik) {
-                        akademik = { ...defaultAkademik, ...data.akademik };
-                        if (!Array.isArray(akademik.mapelList) || akademik.mapelList.length === 0) {
-                            akademik.mapelList = [akademik.guruMapel || "Akidah Akhlak", "Fiqih"];
-                        }
-                    }
-                } else {
-                    // Inisialisasi data awal pertama kali login
-                    students = [...defaultStudents];
-                    assessmentTypes = [...defaultAssessmentTypes];
-                    assessmentTypesByScope = {};
-                    akademik = { ...defaultAkademik };
-                    saveAllToCloud();
-                }
-
-                syncProfilToUI();
-                refreshMapelSelectors();
-                refreshClassSelectors();
-                renderMasterSiswa();
-                renderAbsensi();
-                renderNilai();
-                updateDashboardStats();
-                setSyncIndicator('synced');
-            }, (error) => {
-                console.error("Firestore listener error:", error);
-                setSyncIndicator('error');
-            });
-        }
         function getStudentSubjectScores(student, mapel) {
+            const defaultMapel = (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
             if (student.scoresByMapel && student.scoresByMapel[mapel]) {
                 return student.scoresByMapel[mapel];
             }
-            const defaultMapel = (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
             if (mapel === defaultMapel && student.scores) {
                 return student.scores;
             }
@@ -1042,12 +972,21 @@
         }
 
         function calculateFinalScore(student, mapel) {
-            const targetMapel = mapel || (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
-            const cols = getAssessmentColumns(targetMapel, student.kelas);
+            const activeMapel = mapel || (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
+            const cols = getAssessmentColumns(activeMapel, student.kelas);
+            const scores = getStudentSubjectScores(student, activeMapel);
             if (!cols || cols.length === 0) return 0;
-            const scores = getStudentSubjectScores(student, targetMapel);
-            const sum = cols.reduce((acc, col) => acc + (Number(scores[col.id]) || 0), 0);
-            return Math.round(sum / cols.length);
+
+            let sum = 0;
+            let count = 0;
+            cols.forEach(col => {
+                const val = Number(scores[col.id]);
+                if (!isNaN(val) && val > 0) {
+                    sum += val;
+                    count++;
+                }
+            });
+            return count > 0 ? Math.round(sum / count) : 0;
         }
 
         function getStudentAbsenStatus(student, mapel, tanggal) {
@@ -1055,11 +994,132 @@
             if (student.absenRecords && student.absenRecords[key]) {
                 return student.absenRecords[key];
             }
-            if (student.absenByMapel && student.absenByMapel[mapel]) {
-                return student.absenByMapel[mapel];
-            }
-            return student.absen || 'H';
+            return "H";
         }
+
+        function setSyncIndicator(isSyncing) {
+            const badge = document.getElementById('cloud-sync-badge');
+            if (!badge) return;
+            if (isSyncing) {
+                badge.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin"></i><span class="hidden sm:inline">Menyimpan...</span>`;
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20";
+            } else {
+                badge.innerHTML = `<i data-lucide="cloud" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Cloud Aktif</span>`;
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20";
+            }
+            safeCreateIcons();
+        }
+
+        async function saveAllToCloud(forceAllowEmpty = false) {
+            if (!currentUser) return;
+            if (!hasLoadedFromCloud && !forceAllowEmpty) {
+                console.warn("Penulisan ke Cloud ditahan karena sinkronisasi awal belum selesai.");
+                return;
+            }
+            if (students.length === 0 && cloudHasStudents && !forceAllowEmpty) {
+                console.warn("Penulisan array siswa kosong diblokir untuk mencegah penimpaan data Cloud.");
+                return;
+            }
+            try {
+                setSyncIndicator(true);
+                const docRef = doc(db, "guru_digital_data", currentUser.uid);
+                await setDoc(docRef, {
+                    students,
+                    assessmentTypesByScope,
+                    akademik,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+                cloudHasStudents = students.length > 0;
+            } catch (err) {
+                console.error("Cloud save error:", err);
+                showToast("Gagal menyinkronkan ke Cloud. Periksa koneksi internet.", "info");
+            } finally {
+                setTimeout(() => setSyncIndicator(false), 400);
+            }
+        }
+
+        function startCloudListener(uid) {
+            if (unsubscribeData) unsubscribeData();
+            hasLoadedFromCloud = false;
+            const docRef = doc(db, "guru_digital_data", uid);
+            unsubscribeData = onSnapshot(docRef, (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    if (Array.isArray(data.students)) {
+                        students = data.students;
+                        cloudHasStudents = data.students.length > 0;
+                    }
+                    if (data.assessmentTypesByScope && typeof data.assessmentTypesByScope === 'object') {
+                        assessmentTypesByScope = data.assessmentTypesByScope;
+                    }
+                    if (data.akademik) {
+                        akademik = { ...defaultAkademik, ...data.akademik };
+                        if (!Array.isArray(akademik.mapelList) || akademik.mapelList.length === 0) {
+                            akademik.mapelList = [akademik.guruMapel || "Akidah Akhlak", "Fiqih"];
+                        }
+                        if (!akademik.mapelClasses || typeof akademik.mapelClasses !== 'object') {
+                            akademik.mapelClasses = {};
+                        }
+                    }
+                }
+                hasLoadedFromCloud = true;
+
+                syncProfilToUI();
+                refreshClassSelectors();
+                renderMasterSiswa();
+                renderAbsensi();
+                renderNilai();
+                updateDashboardStats();
+            }, (err) => {
+                console.error("Firestore listener error:", err);
+            });
+        }
+
+        function getClassesForMapel(mapel) {
+            const allClasses = getAvailableClasses();
+            if (!mapel || !akademik.mapelClasses || !Array.isArray(akademik.mapelClasses[mapel]) || akademik.mapelClasses[mapel].length === 0) {
+                return allClasses;
+            }
+            const allowed = akademik.mapelClasses[mapel];
+            const filtered = allClasses.filter(c => allowed.includes(c));
+            return filtered.length > 0 ? filtered : allowed;
+        }
+
+        function refreshMapelClassDropdown(target) {
+            if (target === 'absen') {
+                const mapel = document.getElementById('absen-mapel-select')?.value;
+                const sel = document.getElementById('absen-kelas-select');
+                if (!sel) return;
+                const classes = getClassesForMapel(mapel);
+                const prev = sel.value;
+                if (classes.length === 0) {
+                    sel.innerHTML = `<option value="">Belum ada kelas</option>`;
+                    sel.value = "";
+                } else {
+                    sel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
+                    sel.value = (prev && classes.includes(prev)) ? prev : classes[0];
+                }
+            } else if (target === 'nilai') {
+                const mapel = document.getElementById('nilai-mapel-select')?.value;
+                const sel = document.getElementById('nilai-kelas-select');
+                if (!sel) return;
+                const classes = getClassesForMapel(mapel);
+                const prev = sel.value;
+                if (classes.length === 0) {
+                    sel.innerHTML = `<option value="">Belum ada kelas</option>`;
+                    sel.value = "";
+                } else {
+                    sel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
+                    sel.value = (prev && classes.includes(prev)) ? prev : classes[0];
+                }
+            }
+        }
+
+        window.onMapelChange = function(target) {
+            refreshMapelClassDropdown(target);
+            if (target === 'absen') renderAbsensi();
+            if (target === 'nilai') renderNilai();
+        };
 
         function refreshMapelSelectors() {
             const list = (akademik.mapelList && akademik.mapelList.length > 0)
@@ -1074,21 +1134,77 @@
                 sel.value = (prev && list.includes(prev)) ? prev : list[0];
             });
 
+            refreshMapelClassDropdown('absen');
+            refreshMapelClassDropdown('nilai');
+
+            const allClasses = getAvailableClasses();
             const listContainer = document.getElementById('profil-mapel-list');
             if (listContainer) {
-                listContainer.innerHTML = list.map((m, idx) => `
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 text-xs font-medium">
-                        <span>${m}</span>
-                        ${list.length > 1 ? `
-                            <button type="button" onclick="removeMapelItem(${idx})" class="text-emerald-400/70 hover:text-red-400 transition" title="Hapus Mapel">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
-                        ` : ''}
-                    </span>
-                `).join('');
+                if (!akademik.mapelClasses) akademik.mapelClasses = {};
+                listContainer.innerHTML = list.map((m, idx) => {
+                    const selectedCls = Array.isArray(akademik.mapelClasses[m]) ? akademik.mapelClasses[m] : [];
+                    const isAll = selectedCls.length === 0;
+                    const escapedMapel = m.replace(/'/g, "\\'");
+
+                    return `
+                        <div class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold text-emerald-300">${m}</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[10px] text-slate-400">${isAll ? 'Semua Kelas' : selectedCls.join(', ')}</span>
+                                    ${list.length > 1 ? `
+                                        <button type="button" onclick="removeMapelItem(${idx})" class="text-slate-500 hover:text-red-400 transition" title="Hapus Mapel">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" onclick="setMapelAllClasses('${escapedMapel}')" class="px-2 py-0.5 rounded-md text-[11px] border transition ${isAll ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-medium' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}">
+                                    Semua Kelas
+                                </button>
+                                ${allClasses.map(cls => {
+                                    const active = selectedCls.includes(cls);
+                                    const escapedCls = cls.replace(/'/g, "\\'");
+                                    return `
+                                        <button type="button" onclick="toggleMapelClass('${escapedMapel}', '${escapedCls}')" class="px-2 py-0.5 rounded-md text-[11px] border transition ${active ? 'bg-blue-500/20 text-blue-300 border-blue-500/40 font-medium' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}">
+                                            ${cls}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
                 safeCreateIcons();
             }
         }
+
+        window.toggleMapelClass = function(mapel, kelas) {
+            if (!akademik.mapelClasses) akademik.mapelClasses = {};
+            const current = Array.isArray(akademik.mapelClasses[mapel]) ? [...akademik.mapelClasses[mapel]] : [];
+            const idx = current.indexOf(kelas);
+            if (idx >= 0) {
+                current.splice(idx, 1);
+            } else {
+                current.push(kelas);
+            }
+            akademik.mapelClasses[mapel] = current;
+            saveAllToCloud();
+            refreshMapelSelectors();
+            renderAbsensi();
+            renderNilai();
+        };
+
+        window.setMapelAllClasses = function(mapel) {
+            if (!akademik.mapelClasses) akademik.mapelClasses = {};
+            akademik.mapelClasses[mapel] = [];
+            saveAllToCloud();
+            refreshMapelSelectors();
+            renderAbsensi();
+            renderNilai();
+            showToast(`Mapel "${mapel}" diatur untuk tampil di semua kelas.`);
+        };
 
         window.addMapelItem = function() {
             const input = document.getElementById('input-tambah-mapel');
@@ -1100,6 +1216,8 @@
                 return;
             }
             akademik.mapelList.push(val);
+            if (!akademik.mapelClasses) akademik.mapelClasses = {};
+            akademik.mapelClasses[val] = [];
             akademik.guruMapel = akademik.mapelList.join(' & ');
             input.value = "";
             saveAllToCloud();
@@ -1107,7 +1225,7 @@
             refreshMapelSelectors();
             renderAbsensi();
             renderNilai();
-            showToast(`Mata pelajaran "${val}" berhasil ditambahkan!`);
+            showToast(`Mata pelajaran "${val}" berhasil ditambahkan! Silakan pilih kelas ampuannya.`);
         };
 
         window.removeMapelItem = function(index) {
@@ -1117,6 +1235,9 @@
             }
             const removed = akademik.mapelList[index];
             akademik.mapelList.splice(index, 1);
+            if (akademik.mapelClasses && akademik.mapelClasses[removed]) {
+                delete akademik.mapelClasses[removed];
+            }
             akademik.guruMapel = akademik.mapelList.join(' & ');
             saveAllToCloud();
             syncProfilToUI();
@@ -1165,18 +1286,9 @@
                 filterMaster.value = (prev === "ALL" || classes.includes(prev)) ? prev : "ALL";
             }
 
-            ['absen-kelas-select', 'nilai-kelas-select'].forEach(selId => {
-                const sel = document.getElementById(selId);
-                if (!sel) return;
-                const prev = sel.value;
-                if (classes.length === 0) {
-                    sel.innerHTML = `<option value="">Belum ada kelas</option>`;
-                    sel.value = "";
-                } else {
-                    sel.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join('');
-                    sel.value = (prev && classes.includes(prev)) ? prev : classes[0];
-                }
-            });
+            refreshMapelClassDropdown('absen');
+            refreshMapelClassDropdown('nilai');
+            refreshMapelSelectors();
         }
 
         // ==========================================
@@ -1225,8 +1337,18 @@
 
         window.selectClassAndGo = function(kelas, targetTab) {
             if (targetTab === 'absensi') {
+                const matchingMapel = (akademik.mapelList || []).find(m => getClassesForMapel(m).includes(kelas));
+                if (matchingMapel) {
+                    document.getElementById('absen-mapel-select').value = matchingMapel;
+                    refreshMapelClassDropdown('absen');
+                }
                 document.getElementById('absen-kelas-select').value = kelas;
             } else if (targetTab === 'nilai') {
+                const matchingMapel = (akademik.mapelList || []).find(m => getClassesForMapel(m).includes(kelas));
+                if (matchingMapel) {
+                    document.getElementById('nilai-mapel-select').value = matchingMapel;
+                    refreshMapelClassDropdown('nilai');
+                }
                 document.getElementById('nilai-kelas-select').value = kelas;
             }
             window.switchTab(targetTab);
@@ -1412,7 +1534,7 @@
                 () => {
                     students = students.filter(s => s.id !== id);
                     selectedStudentIds.delete(id);
-                    saveAllToCloud();
+                    saveAllToCloud(true);
                     refreshClassSelectors();
                     renderMasterSiswa();
                     updateDashboardStats();
@@ -1433,7 +1555,7 @@
                 () => {
                     students = students.filter(s => !selectedStudentIds.has(s.id));
                     window.clearSelectedStudents();
-                    saveAllToCloud();
+                    saveAllToCloud(true);
                     refreshClassSelectors();
                     renderMasterSiswa();
                     updateDashboardStats();
@@ -1624,11 +1746,94 @@
         }
 
         window.saveAbsensi = function() {
-            const selectedMapel = document.getElementById('absen-mapel-select')?.value || "";
+            const selectedMapel = document.getElementById('absen-mapel-select')?.value || (akademik.mapelList?.[0] || "Akidah Akhlak");
+            const selectedKelas = document.getElementById('absen-kelas-select').value;
+            const tgl = document.getElementById('absen-tanggal').value || new Date().toISOString().split('T')[0];
+
+            students.forEach(s => {
+                if (s.kelas === selectedKelas) {
+                    if (!s.absenRecords) s.absenRecords = {};
+                    if (!s.absenByMapel) s.absenByMapel = {};
+                    const status = getStudentAbsenStatus(s, selectedMapel, tgl);
+                    s.absenRecords[`${selectedMapel}__${tgl}`] = status;
+                    s.absenByMapel[selectedMapel] = status;
+                }
+            });
+
             saveAllToCloud();
             updateDashboardStats();
-            const tgl = document.getElementById('absen-tanggal').value;
             showToast(`Presensi ${selectedMapel} tanggal ${tgl} berhasil disimpan ke Cloud!`);
+        };
+
+        window.exportAbsensiXLSX = function() {
+            if (typeof XLSX === 'undefined') {
+                showToast("Library Excel sedang dimuat, coba sesaat lagi.", "info");
+                return;
+            }
+            const selectedMapel = document.getElementById('absen-mapel-select')?.value || (akademik.mapelList?.[0] || "Akidah Akhlak");
+            const selectedKelas = document.getElementById('absen-kelas-select').value;
+            const selectedTanggal = document.getElementById('absen-tanggal')?.value || new Date().toISOString().split('T')[0];
+            const classStudents = students.filter(s => s.kelas === selectedKelas);
+
+            if (classStudents.length === 0) {
+                showToast(`Belum ada data siswa di ${selectedKelas} untuk diunduh.`, "info");
+                return;
+            }
+
+            // Kumpulkan seluruh tanggal pertemuan yang pernah tercatat untuk mapel & kelas ini
+            const dateSet = new Set();
+            const prefix = `${selectedMapel}__`;
+            classStudents.forEach(s => {
+                if (s.absenRecords) {
+                    Object.keys(s.absenRecords).forEach(k => {
+                        if (k.startsWith(prefix)) {
+                            dateSet.add(k.slice(prefix.length));
+                        }
+                    });
+                }
+            });
+            dateSet.add(selectedTanggal);
+            const sortedDates = Array.from(dateSet).sort();
+
+            const exportRows = classStudents.map((s, idx) => {
+                let countH = 0, countS = 0, countI = 0, countA = 0;
+                const row = {
+                    No: idx + 1,
+                    "Nama Siswa": s.nama,
+                    NISN: s.nisn || "-",
+                    Kelas: s.kelas,
+                    "Mata Pelajaran": selectedMapel
+                };
+
+                sortedDates.forEach(tgl => {
+                    const status = getStudentAbsenStatus(s, selectedMapel, tgl);
+                    row[tgl] = status;
+                    if (status === 'H') countH++;
+                    else if (status === 'S') countS++;
+                    else if (status === 'I') countI++;
+                    else if (status === 'A') countA++;
+                });
+
+                const totalPertemuan = sortedDates.length;
+                const persentase = totalPertemuan > 0 ? Math.round((countH / totalPertemuan) * 100) + "%" : "0%";
+
+                row["Total Hadir (H)"] = countH;
+                row["Total Sakit (S)"] = countS;
+                row["Total Izin (I)"] = countI;
+                row["Total Alpa (A)"] = countA;
+                row["Persentase Hadir"] = persentase;
+                return row;
+            });
+
+            const ws = XLSX.utils.json_to_sheet(exportRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Rekap_Kehadiran");
+
+            const safeMapel = selectedMapel.replace(/\s+/g, '_');
+            const safeKelas = (selectedKelas || "Kelas").replace(/\s+/g, '_');
+            const safeSem = (akademik.semester || "Semester").replace(/\s+/g, '_');
+            XLSX.writeFile(wb, `Rekap_Kehadiran_${safeMapel}_${safeKelas}_${safeSem}.xlsx`);
+            showToast(`Rekap kehadiran ${selectedMapel} (${selectedKelas}) berhasil diunduh (.xlsx)!`);
         };
 
         window.renderNilai = function() {
@@ -1880,7 +2085,9 @@
             const selectedKBC = Array.from(document.querySelectorAll('input[name="modul-kbc-item"]:checked')).map(cb => cb.value);
             const sekolah = document.getElementById('prof-sekolah').value;
             const guru = document.getElementById('prof-guru-nama').value;
+            const guruNip = document.getElementById('prof-guru-nip').value || "-";
             const kepala = document.getElementById('prof-kepala').value;
+            const kepalaNip = document.getElementById('prof-kepala-nip').value || "-";
 
             if (!materi.trim()) {
                 showToast("Harap isi Materi Pokok terlebih dahulu!", "info");
@@ -1910,8 +2117,8 @@
 
             const prompt = `Buatkan Modul Ajar Kurikulum Merdeka Madrasah Ibtidaiyah yang TERINTEGRASI KURIKULUM BERBASIS CINTA (KBC) Kementerian Agama RI yang rapi, humanis, mendalam, dan siap pakai dengan detail berikut:
 - Nama Madrasah: ${sekolah}
-- Nama Penyusun: ${guru}
-- Kepala Madrasah: ${kepala}
+- Nama Penyusun: ${guru} (NIP/NPK: ${guruNip})
+- Kepala Madrasah: ${kepala} (NIP/NPK: ${kepalaNip})
 - Mata Pelajaran: ${mapel}
 - Kelas/Fase: ${kelas}
 - Materi Pokok: ${materi}
@@ -2012,7 +2219,8 @@ Mengetahui,                                 Subang, Desember 2026
 Kepala ${sekolah}                      Guru Mata Pelajaran,
 
 
-(${kepala})                  (${guru})`;
+(${kepala})                  (${guru})
+NIP/NPK. ${kepalaNip}                       NIP/NPK. ${guruNip}`;
                 showToast("Modul Ajar Terintegrasi KBC berhasil disusun!");
             } finally {
                 btn.disabled = false;
@@ -2222,6 +2430,7 @@ Kepala ${sekolah}                      Guru Mata Pelajaran,
             akademik.sekolahNsm = document.getElementById('prof-nsm').value.trim();
             akademik.sekolahNpsn = document.getElementById('prof-npsn').value.trim();
             akademik.sekolahKepala = document.getElementById('prof-kepala').value.trim();
+            akademik.sekolahKepalaNip = document.getElementById('prof-kepala-nip').value.trim();
             akademik.sekolahAlamat = document.getElementById('prof-alamat').value.trim();
             akademik.guruNama = document.getElementById('prof-guru-nama').value.trim() || "Ustadz Ahmad Fauzi, S.Pd.I";
             akademik.guruNip = document.getElementById('prof-guru-nip').value.trim();
@@ -2248,6 +2457,7 @@ Kepala ${sekolah}                      Guru Mata Pelajaran,
             setVal('prof-nsm', akademik.sekolahNsm);
             setVal('prof-npsn', akademik.sekolahNpsn);
             setVal('prof-kepala', akademik.sekolahKepala);
+            setVal('prof-kepala-nip', akademik.sekolahKepalaNip);
             setVal('prof-alamat', akademik.sekolahAlamat);
             setVal('prof-guru-nama', akademik.guruNama);
             setVal('prof-guru-nip', akademik.guruNip);
@@ -2266,22 +2476,26 @@ Kepala ${sekolah}                      Guru Mata Pelajaran,
 
         window.confirmResetNilai = function() {
             openModal(
-                "Reset Data Nilai Semester?",
-                `Seluruh nilai siswa pada semua mata pelajaran dan kelas akan dikosongkan menjadi <strong>0</strong> untuk memulai semester baru.<br><br>Data siswa, daftar kelas, dan modul ajar tetap tersimpan aman.`,
-                "Ya, Kosongkan Nilai",
+                "Reset Data Nilai & Absensi Semester?",
+                `Seluruh data nilai siswa dan riwayat absensi pada semua mata pelajaran dan kelas akan dikosongkan untuk memulai semester baru.<br><br>Data siswa, daftar kelas, dan modul ajar tetap tersimpan aman.`,
+                "Ya, Kosongkan Nilai & Absen",
                 false,
                 () => {
                     students.forEach(s => {
                         s.scores = {};
                         s.scoresByMapel = {};
+                        s.absen = "H";
+                        s.absenByMapel = {};
+                        s.absenRecords = {};
                     });
                     akademik.semester = akademik.semester === "Semester Ganjil" ? "Semester Genap" : "Semester Ganjil";
                     saveAllToCloud();
 
                     syncProfilToUI();
+                    renderAbsensi();
                     renderNilai();
                     updateDashboardStats();
-                    showToast(`Nilai berhasil direset! Sekarang aktif: ${akademik.semester}.`);
+                    showToast(`Nilai dan absensi berhasil direset! Sekarang aktif: ${akademik.semester}.`);
                 }
             );
         };
@@ -2317,6 +2531,15 @@ Kepala ${sekolah}                      Guru Mata Pelajaran,
                         });
 
                     assessmentTypesByScope = {};
+                    if (akademik.mapelClasses) {
+                        Object.keys(akademik.mapelClasses).forEach(m => {
+                            if (Array.isArray(akademik.mapelClasses[m]) && akademik.mapelClasses[m].length > 0) {
+                                akademik.mapelClasses[m] = akademik.mapelClasses[m]
+                                    .filter(c => !/^Kelas\s*6/i.test(c.trim()))
+                                    .map(c => c.replace(/^Kelas\s*([1-5])(.*)$/i, (_, num, suffix) => `Kelas ${parseInt(num, 10) + 1}${suffix}`));
+                            }
+                        });
+                    }
 
                     const parts = akademik.tahun.split('/');
                     if (parts.length === 2 && !isNaN(parseInt(parts[0])) && !isNaN(parseInt(parts[1]))) {
@@ -2324,7 +2547,7 @@ Kepala ${sekolah}                      Guru Mata Pelajaran,
                     }
                     akademik.semester = "Semester Ganjil";
 
-                    saveAllToCloud();
+                    saveAllToCloud(true);
 
                     syncProfilToUI();
                     refreshClassSelectors();
@@ -2335,6 +2558,69 @@ Kepala ${sekolah}                      Guru Mata Pelajaran,
                     showToast(`Kenaikan kelas berhasil! Tahun Ajaran Baru: ${akademik.tahun}.`);
                 }
             );
+        };
+
+        window.downloadBackupJSON = function() {
+            const payload = {
+                app: "Guru Digital - MIS MQ AN-NUUR",
+                exportedAt: new Date().toISOString(),
+                students,
+                assessmentTypesByScope,
+                akademik
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const dateStr = new Date().toISOString().split('T')[0];
+            a.href = url;
+            a.download = `Backup_Guru_Digital_${akademik.sekolahNama.replace(/\s+/g, '_')}_${dateStr}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("File cadangan (.json) berhasil diunduh!");
+        };
+
+        window.handleRestoreJSON = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.students)) {
+                        showToast("Format file backup tidak valid.", "info");
+                        return;
+                    }
+
+                    openModal(
+                        "Pulihkan Data dari File Backup?",
+                        `Ditemukan <strong>${parsed.students.length} data siswa</strong> di dalam file cadangan. Data saat ini akan diganti dengan isi file cadangan tersebut.`,
+                        "Ya, Pulihkan Data",
+                        false,
+                        () => {
+                            students = parsed.students;
+                            if (parsed.assessmentTypesByScope && typeof parsed.assessmentTypesByScope === 'object') {
+                                assessmentTypesByScope = parsed.assessmentTypesByScope;
+                            }
+                            if (parsed.akademik && typeof parsed.akademik === 'object') {
+                                akademik = { ...defaultAkademik, ...parsed.akademik };
+                            }
+                            saveAllToCloud(true);
+                            syncProfilToUI();
+                            refreshClassSelectors();
+                            renderMasterSiswa();
+                            renderAbsensi();
+                            renderNilai();
+                            updateDashboardStats();
+                            showToast(`Berhasil memulihkan ${students.length} siswa dari file backup!`);
+                        }
+                    );
+                } catch (err) {
+                    showToast("Gagal membaca file JSON. Pastikan file tidak rusak.", "info");
+                }
+                event.target.value = "";
+            };
+            reader.readAsText(file);
         };
 
         // ==========================================
