@@ -830,14 +830,15 @@
         import { getAuth, signInWithEmailAndPassword, signInWithCustomToken, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Konfigurasi Firebase
+        // Konfigurasi Firebase Asli (guru-digital-annuur)
         const fallbackFirebaseConfig = {
-            apiKey: "AIzaSyDummyKeyReplaceWithYourConfig",
-            authDomain: "guru-digital-mismq.firebaseapp.com",
-            projectId: "guru-digital-mismq",
-            storageBucket: "guru-digital-mismq.appspot.com",
-            messagingSenderId: "1234567890",
-            appId: "1:1234567890:web:abcdef123456"
+            apiKey: "AIzaSyACKTVKkevX1qTpvpD6H2cG2HZJbVnpLOI",
+            authDomain: "guru-digital-annuur.firebaseapp.com",
+            projectId: "guru-digital-annuur",
+            storageBucket: "guru-digital-annuur.firebasestorage.app",
+            messagingSenderId: "456185170441",
+            appId: "1:456185170441:web:8ddaa46171ebdd9f0e06d8",
+            measurementId: "G-FNJSQ2MLQ6"
         };
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : fallbackFirebaseConfig;
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'guru-digital-mismq-annuur';
