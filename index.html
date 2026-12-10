@@ -423,7 +423,7 @@
                     </button>
                     <button onclick="exportAbsensiPDF()" class="bg-navy-800 hover:bg-navy-700 text-rose-400 border border-rose-500/30 text-xs font-medium px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
                         <i data-lucide="file-text" class="w-4 h-4"></i>
-                        Unduh PDF (Kop)
+                        Unduh PDF (.pdf)
                     </button>
                     <button onclick="saveAbsensi()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/20">
                         <i data-lucide="save" class="w-4 h-4"></i>
@@ -465,7 +465,7 @@
                     </button>
                     <button onclick="exportNilaiPDF()" class="bg-navy-800 hover:bg-navy-700 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
                         <i data-lucide="file-text" class="w-4 h-4"></i>
-                        Unduh PDF (Kop)
+                        Unduh PDF (.pdf)
                     </button>
                 </div>
             </div>
@@ -836,11 +836,11 @@
     <!-- ======================= LOGIC & FIREBASE CLOUD SYNC ======================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signInWithCustomToken, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Konfigurasi Firebase Asli (guru-digital-annuur)
-        const fallbackFirebaseConfig = {
+        // Konfigurasi Firebase Asli (guru-digital-annuur) - Permanen agar tidak pernah tertimpa sandbox
+        const firebaseConfig = {
             apiKey: "AIzaSyACKTVKkevX1qTpvpD6H2cG2HZJbVnpLOI",
             authDomain: "guru-digital-annuur.firebaseapp.com",
             projectId: "guru-digital-annuur",
@@ -849,8 +849,7 @@
             appId: "1:456185170441:web:8ddaa46171ebdd9f0e06d8",
             measurementId: "G-FNJSQ2MLQ6"
         };
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : fallbackFirebaseConfig;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'guru-digital-mismq-annuur';
+        const appId = 'guru-digital-mismq-annuur';
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
@@ -906,6 +905,33 @@
             return doc(db, 'artifacts', appId, 'users', uid, 'guru_digital', 'main_state');
         }
 
+        // Cari & pulihkan otomatis jika data lama tersimpan di path Firestore versi sebelumnya
+        async function tryRecoverLegacyCloudData(uid) {
+            const candidateRefs = [
+                doc(db, 'artifacts', 'default-app-id', 'users', uid, 'guru_digital', 'main_state'),
+                doc(db, 'artifacts', 'default-app-id', 'users', uid, 'guru_digital', 'data'),
+                doc(db, 'artifacts', appId, 'users', uid, 'guru_digital', 'data'),
+                doc(db, 'artifacts', 'guru-digital-annuur', 'users', uid, 'guru_digital', 'main_state'),
+                doc(db, 'artifacts', 'guru-digital-annuur', 'users', uid, 'guru_digital', 'data'),
+                doc(db, 'users', uid, 'guru_digital', 'main_state'),
+                doc(db, 'users', uid)
+            ];
+            for (const ref of candidateRefs) {
+                try {
+                    const snap = await getDoc(ref);
+                    if (snap.exists()) {
+                        const d = snap.data();
+                        if (d && (Array.isArray(d.students) && d.students.length > 0 || d.akademik)) {
+                            return d;
+                        }
+                    }
+                } catch (e) {
+                    // Lewati path yang tidak memiliki izin / tidak ada
+                }
+            }
+            return null;
+        }
+
         async function saveAllToCloud(allowEmptyStudents = false) {
             if (!currentUser || isApplyingRemoteUpdate || !hasLoadedFromCloud) return;
             if (students.length === 0 && !allowEmptyStudents) return;
@@ -925,26 +951,44 @@
             }
         }
 
+        function applyCloudPayload(data) {
+            if (!data) return;
+            if (Array.isArray(data.students)) students = data.students;
+            if (data.assessmentTypesByScope && typeof data.assessmentTypesByScope === 'object') {
+                assessmentTypesByScope = data.assessmentTypesByScope;
+            }
+            if (typeof data.modulCount === 'number') modulCount = data.modulCount;
+            if (data.akademik) {
+                akademik = { ...akademik, ...data.akademik };
+                if (!Array.isArray(akademik.mapelList) || akademik.mapelList.length === 0) {
+                    akademik.mapelList = ["Akidah Akhlak", "Fiqih"];
+                }
+                if (!akademik.mapelKelasMap || typeof akademik.mapelKelasMap !== 'object') {
+                    akademik.mapelKelasMap = {};
+                }
+            }
+        }
+
         function startCloudListener(uid) {
             if (unsubscribeCloud) unsubscribeCloud();
             hasLoadedFromCloud = false;
-            unsubscribeCloud = onSnapshot(getTeacherDocRef(uid), (snap) => {
+            unsubscribeCloud = onSnapshot(getTeacherDocRef(uid), async (snap) => {
                 isApplyingRemoteUpdate = true;
-                if (snap.exists()) {
-                    const data = snap.data();
-                    if (Array.isArray(data.students)) students = data.students;
-                    if (data.assessmentTypesByScope && typeof data.assessmentTypesByScope === 'object') {
-                        assessmentTypesByScope = data.assessmentTypesByScope;
-                    }
-                    if (typeof data.modulCount === 'number') modulCount = data.modulCount;
-                    if (data.akademik) {
-                        akademik = { ...akademik, ...data.akademik };
-                        if (!Array.isArray(akademik.mapelList) || akademik.mapelList.length === 0) {
-                            akademik.mapelList = ["Akidah Akhlak", "Fiqih"];
-                        }
-                        if (!akademik.mapelKelasMap || typeof akademik.mapelKelasMap !== 'object') {
-                            akademik.mapelKelasMap = {};
-                        }
+                if (snap.exists() && ((Array.isArray(snap.data().students) && snap.data().students.length > 0) || snap.data().akademik)) {
+                    applyCloudPayload(snap.data());
+                } else {
+                    // Coba cari data lama di path sebelumnya dan migrasi otomatis
+                    const legacyData = await tryRecoverLegacyCloudData(uid);
+                    if (legacyData) {
+                        applyCloudPayload(legacyData);
+                        await setDoc(getTeacherDocRef(uid), {
+                            students,
+                            assessmentTypesByScope,
+                            modulCount,
+                            akademik,
+                            migratedAt: new Date().toISOString()
+                        }, { merge: true });
+                        showToast("Data lama dari Cloud berhasil dipulihkan otomatis!");
                     }
                 }
                 hasLoadedFromCloud = true;
