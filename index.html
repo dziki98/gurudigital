@@ -499,11 +499,14 @@
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs text-slate-400 mb-1">Fase / Kelas</label>
-                            <select id="modul-fase" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                                <option value="Fase A (Kelas 1-2)">Fase A (Kelas 1-2)</option>
-                                <option value="Fase B (Kelas 3-4)">Fase B (Kelas 3-4)</option>
-                                <option value="Fase C (Kelas 5-6)" selected>Fase C (Kelas 5-6)</option>
+                            <label class="block text-xs text-slate-400 mb-1">Kelas</label>
+                            <select id="modul-fase" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                                <option value="Kelas 1 (Fase A)">Kelas 1 (Fase A)</option>
+                                <option value="Kelas 2 (Fase A)">Kelas 2 (Fase A)</option>
+                                <option value="Kelas 3 (Fase B)">Kelas 3 (Fase B)</option>
+                                <option value="Kelas 4 (Fase B)">Kelas 4 (Fase B)</option>
+                                <option value="Kelas 5 (Fase C)" selected>Kelas 5 (Fase C)</option>
+                                <option value="Kelas 6 (Fase C)">Kelas 6 (Fase C)</option>
                             </select>
                         </div>
                         <div>
@@ -518,14 +521,32 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs text-slate-400 mb-1">Fokus Nilai Kurikulum Cinta (KBC)</label>
-                        <select id="modul-nilai-cinta" class="w-full bg-navy-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                            <option value="Cinta kepada Allah SWT & Rasul-Nya (Mahabbah)">Cinta kepada Allah SWT & Rasul-Nya</option>
-                            <option value="Kasih Sayang Sesama & Empati Sosial (Tawassuth & Tasamuh)">Kasih Sayang Sesama & Empati Sosial</option>
-                            <option value="Cinta Orang Tua, Guru, dan Ilmu Pengetahuan">Cinta Orang Tua, Guru, dan Ilmu</option>
-                            <option value="Cinta Lingkungan Alam Semesta (Rahmatan lil 'Alamin)">Cinta Lingkungan Alam Semesta</option>
-                            <option value="Cinta Tanah Air & Kebhinekaan (Hubbul Wathan)">Cinta Tanah Air & Kebhinekaan</option>
-                        </select>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs text-slate-400">Fokus Nilai Kurikulum Cinta (KBC)</label>
+                            <span class="text-[11px] text-emerald-400">Bisa pilih > 1</span>
+                        </div>
+                        <div id="modul-kbc-checkboxes" class="space-y-2 bg-navy-950/80 border border-white/10 rounded-xl p-3">
+                            <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-200 hover:text-white">
+                                <input type="checkbox" value="Cinta kepada Allah SWT & Rasul-Nya (Mahabbah)" checked class="modul-kbc-cb mt-0.5 w-4 h-4 rounded accent-emerald-500">
+                                <span>Cinta kepada Allah SWT & Rasul-Nya (Mahabbah)</span>
+                            </label>
+                            <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-200 hover:text-white">
+                                <input type="checkbox" value="Kasih Sayang Sesama & Empati Sosial (Tawassuth & Tasamuh)" class="modul-kbc-cb mt-0.5 w-4 h-4 rounded accent-emerald-500">
+                                <span>Kasih Sayang Sesama & Empati Sosial (Tawassuth & Tasamuh)</span>
+                            </label>
+                            <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-200 hover:text-white">
+                                <input type="checkbox" value="Cinta Orang Tua, Guru, dan Ilmu Pengetahuan" class="modul-kbc-cb mt-0.5 w-4 h-4 rounded accent-emerald-500">
+                                <span>Cinta Orang Tua, Guru, dan Ilmu Pengetahuan</span>
+                            </label>
+                            <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-200 hover:text-white">
+                                <input type="checkbox" value="Cinta Lingkungan Alam Semesta (Rahmatan lil 'Alamin)" class="modul-kbc-cb mt-0.5 w-4 h-4 rounded accent-emerald-500">
+                                <span>Cinta Lingkungan Alam Semesta (Rahmatan lil 'Alamin)</span>
+                            </label>
+                            <label class="flex items-start gap-2.5 cursor-pointer text-xs text-slate-200 hover:text-white">
+                                <input type="checkbox" value="Cinta Tanah Air & Kebhinekaan (Hubbul Wathan)" class="modul-kbc-cb mt-0.5 w-4 h-4 rounded accent-emerald-500">
+                                <span>Cinta Tanah Air & Kebhinekaan (Hubbul Wathan)</span>
+                            </label>
+                        </div>
                     </div>
 
                     <button onclick="generateModulAI()" id="btn-generate-modul" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25">
@@ -2235,103 +2256,488 @@
         // ==================== MODUL AJAR AI (KBC) ====================
         let lastGeneratedModulHTML = "";
 
-        window.generateModulAI = function() {
+        async function fetchGeminiModulJSON(promptText) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: promptText }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            kompetensiAwal: { type: "STRING" },
+                            dimensiProfilLulusan: { type: "ARRAY", items: { type: "STRING" } },
+                            saranaPrasarana: { type: "STRING" },
+                            modelMetode: { type: "STRING" },
+                            capaianPembelajaran: { type: "STRING" },
+                            tujuanPembelajaran: { type: "ARRAY", items: { type: "STRING" } },
+                            pemahamanBermakna: { type: "STRING" },
+                            pertanyaanPemantik: { type: "ARRAY", items: { type: "STRING" } },
+                            integrasiKBC: { type: "STRING" },
+                            pendahuluan: { type: "ARRAY", items: { type: "STRING" } },
+                            kegiatanInti: { type: "ARRAY", items: { type: "STRING" } },
+                            penutup: { type: "ARRAY", items: { type: "STRING" } },
+                            asesmenDiagnostik: { type: "STRING" },
+                            asesmenFormatif: { type: "STRING" },
+                            asesmenSumatif: { type: "STRING" },
+                            rubrikSikap: { type: "STRING" },
+                            rubrikPengetahuan: { type: "STRING" },
+                            pengayaanRemedial: { type: "STRING" },
+                            glosarium: { type: "ARRAY", items: { type: "STRING" } },
+                            daftarPustaka: { type: "ARRAY", items: { type: "STRING" } },
+                            lkpdRingkasanMateri: { type: "STRING" },
+                            lkpdSoalPemahaman: { type: "ARRAY", items: { type: "STRING" } },
+                            lkpdStudiKasus: { type: "STRING" },
+                            lkpdRefleksiCinta: { type: "STRING" }
+                        },
+                        required: [
+                            "kompetensiAwal", "dimensiProfilLulusan", "saranaPrasarana", "modelMetode",
+                            "capaianPembelajaran", "tujuanPembelajaran", "pemahamanBermakna",
+                            "pertanyaanPemantik", "integrasiKBC", "pendahuluan", "kegiatanInti",
+                            "penutup", "asesmenDiagnostik", "asesmenFormatif", "asesmenSumatif",
+                            "rubrikSikap", "rubrikPengetahuan", "pengayaanRemedial", "glosarium",
+                            "daftarPustaka", "lkpdRingkasanMateri", "lkpdSoalPemahaman",
+                            "lkpdStudiKasus", "lkpdRefleksiCinta"
+                        ]
+                    }
+                }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const res = await fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (rawText) return JSON.parse(rawText);
+                    throw new Error("Empty AI response");
+                } catch (err) {
+                    if (attempt === delays.length) throw err;
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
+            }
+        }
+
+        window.generateModulAI = async function() {
             const mapel = document.getElementById('modul-mapel').value;
             const fase = document.getElementById('modul-fase').value;
             const alokasi = document.getElementById('modul-alokasi').value.trim();
             const materi = document.getElementById('modul-materi').value.trim();
-            const nilaiCinta = document.getElementById('modul-nilai-cinta').value;
+            const selectedKBC = Array.from(document.querySelectorAll('.modul-kbc-cb:checked')).map(cb => cb.value);
 
             if (!materi) {
                 showToast("Silakan isi Topik / Materi Pokok terlebih dahulu.", "info");
                 return;
             }
+            if (selectedKBC.length === 0) {
+                showToast("Pilih minimal 1 fokus nilai Kurikulum Cinta (KBC).", "info");
+                return;
+            }
+
+            const btn = document.getElementById('btn-generate-modul');
+            const outContainer = document.getElementById('modul-output-container');
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Menyusun Modul Lengkap dengan AI...</span>`;
+            outContainer.innerHTML = `
+                <div class="h-full flex flex-col items-center justify-center text-center py-16 space-y-3">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center animate-pulse">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-white">Sedang menyusun Modul Ajar KBC & LKPD Lengkap...</p>
+                    <p class="text-xs text-slate-400 max-w-md">Menyusun CP, TP, langkah pembelajaran berdiferensiasi, asesmen & rubrik penilaian, hingga lembar kerja siswa spesifik materi <strong>${materi}</strong>.</p>
+                </div>
+            `;
+            safeCreateIcons();
+
+            const nilaiCintaText = selectedKBC.join("; ");
+            const promptAI = `Buatkan perangkat Modul Ajar Madrasah Ibtidaiyah (MI) yang 100% sesuai dengan Keputusan Menteri Agama (KMA) Nomor 1503 Tahun 2025 tentang Pedoman Implementasi Kurikulum pada Madrasah (mengintegrasikan Kurikulum Berbasis Cinta / KBC berbasis Panca Cinta, Pendekatan Pembelajaran Mendalam / Deep Learning: Berkesadaran/Mindful, Bermakna/Meaningful, Menggembirakan/Joyful, serta 8 Dimensi Profil Lulusan — TANPA menggunakan istilah P5RA karena telah diganti berdasarkan KMA 1503 Tahun 2025).
+Detail Input:
+- Satuan Pendidikan: ${akademik.madrasah}
+- Mata Pelajaran: ${mapel}
+- Kelas / Fase: ${fase}
+- Topik / Materi Pokok: ${materi}
+- Alokasi Waktu: ${alokasi}
+- Fokus Nilai Kurikulum Berbasis Cinta (KBC / Panca Cinta): ${nilaiCintaText}
+
+Ketentuan Isi (Sesuai KMA Nomor 1503 Tahun 2025):
+1. Semua bagian harus spesifik membahas topik "${materi}" untuk siswa MI (${fase}), bukan template umum.
+2. Pada "dimensiProfilLulusan", pilih dimensi yang relevan dari 8 Dimensi Profil Lulusan sesuai KMA 1503 Tahun 2025 (Keimanan dan Ketakwaan terhadap Tuhan YME, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi) dan jelaskan kaitannya dengan materi "${materi}". Jangan gunakan istilah P5RA.
+3. Pada "modelMetode", cantumkan pendekatan Pembelajaran Mendalam (Deep Learning: Berkesadaran/Mindful, Bermakna/Meaningful, Menggembirakan/Joyful) melalui pengalaman belajar Memahami, Mengaplikasikan, dan Merefleksikan yang dipadukan dengan Panca Cinta (KBC).
+4. Pada "kegiatanInti", tuliskan tahapan pengalaman belajar Pembelajaran Mendalam (Memahami, Mengaplikasikan, Merefleksikan) secara rinci disertai estimasi menit.
+5. Pada "lkpdSoalPemahaman", buatkan 4 soal yang bervariasi (pemahaman konsep, penerapan, penalaran/HOTS) sesuai topik "${materi}".
+6. Pada "lkpdStudiKasus", buatkan 1 cerita singkat studi kasus kehidupan sehari-hari siswa MI yang relevan dengan "${materi}" beserta pertanyaan pemecahan masalahnya.
+7. Gunakan bahasa Indonesia baku, edukatif, hangat, dan bernuansa keislaman moderat.`;
+
+            let aiContent = null;
+            try {
+                aiContent = await fetchGeminiModulJSON(promptAI);
+            } catch (err) {
+                // Fallback terstruktur sesuai KMA Nomor 1503 Tahun 2025 jika koneksi AI sedang offline
+                aiContent = {
+                    kompetensiAwal: `Peserta didik telah mengenal dasar-dasar perilaku terpuji dan pengalaman sehari-hari yang berkaitan dengan ${materi} di lingkungan keluarga maupun madrasah.`,
+                    dimensiProfilLulusan: [
+                        "Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa (diwujudkan melalui penghayatan nilai mahabbah dan ibadah)",
+                        "Penalaran Kritis dan Kreativitas dalam menganalisis hikmah serta mengamalkan " + materi,
+                        "Kolaborasi dan Komunikasi yang santun, empatik, serta penuh kasih sayang bersama teman"
+                    ],
+                    saranaPrasarana: `Buku Siswa & Buku Guru ${mapel} ${fase} Kemenag RI (Pedoman KMA 1503 Tahun 2025), Papan Tulis, Spidol, Kartu Refleksi Panca Cinta, Lembar Kerja Peserta Didik (LKPD), serta media visual pendukung materi ${materi}.`,
+                    modelMetode: "Pendekatan Pembelajaran Mendalam (Deep Learning: Berkesadaran/Mindful, Bermakna/Meaningful, Menggembirakan/Joyful) dengan tahapan Memahami, Mengaplikasikan, dan Merefleksikan terintegrasi Kurikulum Berbasis Cinta (KBC).",
+                    capaianPembelajaran: `Peserta didik mampu memahami konsep, dalil/landasan, hikmah, serta membiasakan penerapan nilai-nilai ${materi} secara mendalam dalam kehidupan sehari-hari dengan penuh kesadaran cinta kepada Allah SWT, Rasul-Nya, sesama manusia, lingkungan, dan tanah air.`,
+                    tujuanPembelajaran: [
+                        `Menjelaskan pengertian, ketentuan, dan ruang lingkup ${materi} dengan bahasa yang runtut dan santun.`,
+                        `Menganalisis hikmah dan manfaat mengamalkan ${materi} dalam kehidupan sehari-hari secara bermakna (meaningful).`,
+                        `Menginternalisasi nilai Panca Cinta (${nilaiCintaText}) melalui studi kasus dan diskusi kelompok.`,
+                        `Mempraktikkan pembiasaan perilaku positif yang mencerminkan ${materi} di madrasah dan rumah.`
+                    ],
+                    pemahamanBermakna: `Mempelajari ${materi} bukan sekadar menghafal teori, melainkan wujud cinta kita kepada Allah SWT dan sesama makhluk-Nya yang melahirkan kedamaian, empati, dan akhlak mulia dalam keseharian.`,
+                    pertanyaanPemantik: [
+                        `Pernahkah kalian mengalami atau melihat peristiwa yang berkaitan dengan ${materi} di sekitar kita?`,
+                        `Mengapa menerapkan ${materi} dapat menumbuhkan rasa saling menyayangi di antara sesama teman?`,
+                        `Bagaimana perasaanmu ketika berhasil mengamalkan kebaikan yang diajarkan dalam ${materi}?`
+                    ],
+                    integrasiKBC: `Pembelajaran ini mengintegrasikan Panca Cinta (${nilaiCintaText}) sesuai KMA Nomor 1503 Tahun 2025 melalui lingkungan belajar yang aman, nyaman, ramah, menyenangkan, dan sejahtera serta pembiasaan aksi kebaikan nyata.`,
+                    pendahuluan: [
+                        "Berkesadaran (Mindful): Guru membuka pembelajaran dengan salam penuh kasih sayang, menyapa peserta didik dengan senyum hangat, dan mengecek kesiapan emosional serta kehadiran siswa (2 Menit).",
+                        "Ketua kelas memimpin doa sebelum belajar dilanjutkan pembacaan surat pendek/doa pembuka hati (3 Menit).",
+                        "Apersepsi & Motivasi Cinta: Guru menceritakan kisah inspiratif singkat terkait topik " + materi + " dan mengajukan pertanyaan pemantik serta menyampaikan tujuan pembelajaran (5 Menit)."
+                    ],
+                    kegiatanInti: [
+                        `Memahami / Eksplorasi Konsep (15 Menit): Guru memaparkan pokok-pokok materi ${materi} secara interaktif menggunakan media visual/cerita bermakna dan mengajak siswa bertanya jawab dengan penuh kegembiraan (Joyful).`,
+                        `Mengaplikasikan / Diskusi Kolaboratif LKPD (20 Menit): Peserta didik dibagi menjadi kelompok heterogen dengan penuh kekeluargaan untuk mengerjakan Tugas Pemahaman dan Studi Kasus pada LKPD tentang ${materi}.`,
+                        `Presentasi & Apresiasi (10 Menit): Perwakilan kelompok mempresentasikan hasil diskusinya; kelompok lain menyimak dengan santun dan memberikan apresiasi positif.`,
+                        `Merefleksikan & Penguatan Nilai Panca Cinta (5 Menit): Guru memberikan umpan balik konstruktif dan mengaitkan hasil diskusi dengan nilai ${nilaiCintaText}.`
+                    ],
+                    penutup: [
+                        "Refleksi Hati (Meaningful): Peserta didik menuliskan satu komitmen kebaikan pada kolom refleksi LKPD (4 Menit).",
+                        "Guru bersama siswa menyimpulkan intisari pembelajaran hari ini dan menginformasikan materi pertemuan berikutnya (3 Menit).",
+                        "Pembelajaran ditutup dengan doa kafaratul majelis dan salam penuh kasih sayang (3 Menit)."
+                    ],
+                    asesmenDiagnostik: `Tanya jawab lisan di awal pertemuan untuk memetakan kesiapan belajar, pemahaman awal, dan pengalaman siswa mengenai ${materi}.`,
+                    asesmenFormatif: `Observasi sikap kasih sayang (KBC), keaktifan diskusi kelompok, santun berkomunikasi, serta ketepatan jawaban pada LKPD.`,
+                    asesmenSumatif: `Tes tertulis (uraian pemahaman & penalaran studi kasus) serta penilaian praktik pembiasaan perilaku terkait ${materi}.`,
+                    rubrikSikap: "Sangat Baik (4): Selalu menunjukkan empati, santun, dan kasih sayang kepada teman; Baik (3): Sering menunjukkan sikap positif; Cukup (2): Mulai berkembang dengan bimbingan; Perlu Bimbingan (1): Memerlukan pendampingan khusus.",
+                    rubrikPengetahuan: "Skor 90-100 (Sangat Baik): Mampu menjelaskan konsep dan studi kasus secara lengkap & tepat; Skor 80-89 (Baik): Mampu menjelaskan sebagian besar konsep dengan benar; Skor 70-79 (Cukup): Mampu menjawab pokok dasar; Skor <70: Perlu pengulangan materi.",
+                    pengayaanRemedial: `Pengayaan: Siswa yang telah mencapai ketuntasan diberikan tugas membuat poster/cerita pendek teladan bertema ${materi}. Remedial: Pendampingan individual/kelompok kecil dengan latihan soal terpandu bagi siswa yang membutuhkan.`,
+                    glosarium: [
+                        `${materi}: Pokok bahasan utama dalam mata pelajaran ${mapel} (${fase}) yang menjadi fokus pembelajaran.`,
+                        "KMA Nomor 1503 Tahun 2025: Keputusan Menteri Agama tentang Pedoman Implementasi Kurikulum Madrasah yang menekankan Pembelajaran Mendalam dan Kurikulum Berbasis Cinta.",
+                        "Kurikulum Berbasis Cinta (KBC): Pendekatan pendidikan madrasah berbasis Panca Cinta (cinta Allah dan Rasul-Nya, ilmu, lingkungan, diri dan sesama, serta tanah air).",
+                        "Pembelajaran Mendalam (Deep Learning): Pembelajaran yang berkesadaran (mindful), bermakna (meaningful), dan menggembirakan (joyful) melalui tahapan memahami, mengaplikasikan, dan merefleksikan."
+                    ],
+                    daftarPustaka: [
+                        `Kementerian Agama RI (2025). Keputusan Menteri Agama (KMA) Nomor 1503 Tahun 2025 tentang Pedoman Implementasi Kurikulum pada RA, MI, MTs, MA, dan MAK.`,
+                        `Kementerian Agama RI (2025). Buku Siswa dan Buku Guru ${mapel} untuk Madrasah Ibtidaiyah (${fase}). Jakarta: Direktorat KSKK Madrasah.`,
+                        "Direktorat KSKK Madrasah Kemenag RI (2025). Panduan Implementasi Kurikulum Berbasis Cinta (KBC) dan Pembelajaran Mendalam pada Madrasah."
+                    ],
+                    lkpdRingkasanMateri: `Materi ${materi} mengajarkan kita untuk memahami nilai-nilai kebaikan dalam ${mapel} secara mendalam serta mengamalkannya dengan penuh ketulusan, kasih sayang, dan tanggung jawab dalam kehidupan sehari-hari di rumah, madrasah, dan masyarakat.`,
+                    lkpdSoalPemahaman: [
+                        `Jelaskan dengan bahasamu sendiri apa yang dimaksud dengan ${materi}!`,
+                        `Sebutkan 3 hikmah atau manfaat penting dari mengamalkan ${materi} dalam kehidupan sehari-hari!`,
+                        `Bagaimana cara kamu menerapkan nilai ${materi} saat berada di lingkungan madrasah bersama teman-teman?`,
+                        `Apa akibat yang dapat terjadi apabila seseorang mengabaikan nilai-nilai kebaikan dalam ${materi}?`
+                    ],
+                    lkpdStudiKasus: `Saat waktu istirahat di madrasah, Ahmad melihat temannya kesulitan memahami pelajaran yang berkaitan dengan sikap dalam ${materi} dan merasa sedih karena diejek oleh beberapa anak lain. Jika kamu berada di posisi Ahmad, tindakan penuh kasih sayang apa yang akan kamu lakukan dan mengapa?`,
+                    lkpdRefleksiCinta: `Setelah mempelajari ${materi} dengan nilai ${nilaiCintaText}, hari ini saya berjanji untuk melakukan kebaikan nyata berupa:`
+                };
+            }
+
+            const logoTag = akademik.logo
+                ? `<img src="${akademik.logo}" width="62" height="62" style="width: 62px; height: 62px; object-fit: contain;" />`
+                : `<div style="width: 58px; height: 58px; border: 1px solid #9ca3af; text-align: center; line-height: 58px; font-size: 8pt; color: #6b7280;">LOGO</div>`;
+
+            const nsmNpsn = [
+                akademik.nsm ? `NSM: ${akademik.nsm}` : "",
+                akademik.npsn ? `NPSN: ${akademik.npsn}` : ""
+            ].filter(Boolean).join(" • ");
+            const namaYayasanHeader = (akademik.yayasan || "LEMBAGA PENDIDIKAN ISLAM").toUpperCase();
+
+            const kopSuratModul = `
+                <table width="100%" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border-bottom: 3px double #111827; margin-bottom: 12px;">
+                    <tr>
+                        <td width="14%" style="width: 14%; vertical-align: middle; text-align: center; border: none;">${logoTag}</td>
+                        <td width="72%" style="width: 72%; text-align: center; vertical-align: middle; border: none;">
+                            <div style="font-size: 11pt; font-weight: bold; letter-spacing: 0.5px;">${namaYayasanHeader}</div>
+                            <div style="font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 2px 0;">${akademik.madrasah || "MIS MQ AN-NUUR"}</div>
+                            ${nsmNpsn ? `<div style="font-size: 9pt; font-weight: bold;">${nsmNpsn}</div>` : ""}
+                            <div style="font-size: 8.5pt; color: #374151; margin-top: 2px;">${akademik.alamat || ""}</div>
+                        </td>
+                        <td width="14%" style="width: 14%; border: none;">&nbsp;</td>
+                    </tr>
+                </table>
+            `;
+
+            const listToOL = (arr) => (arr || []).map(item => `<li style="margin-bottom: 3px;">${item}</li>`).join("");
+            const listToUL = (arr) => (arr || []).map(item => `<li style="margin-bottom: 3px;">${item}</li>`).join("");
+
+            const lkpdSoalRows = (aiContent.lkpdSoalPemahaman || []).map((soal, i) => `
+                <tr>
+                    <td width="7%" style="width: 7%; border: 1px solid #374151; padding: 6px; text-align: center; vertical-align: top;">${i + 1}</td>
+                    <td width="48%" style="width: 48%; border: 1px solid #374151; padding: 6px; vertical-align: top;">${soal}</td>
+                    <td width="45%" style="width: 45%; border: 1px solid #374151; padding: 6px; height: 50px; vertical-align: top;">&nbsp;</td>
+                </tr>
+            `).join("");
 
             const html = `
-                <div id="modul-printable-doc" style="font-family: 'Times New Roman', serif; line-height: 1.55;">
-                    <div style="text-align: center; border-bottom: 2px solid #10b981; padding-bottom: 10px; margin-bottom: 14px;">
-                        <h2 style="font-size: 15pt; font-weight: bold; margin: 0;">MODUL AJAR KURIKULUM BERBASIS CINTA (KBC)</h2>
-                        <p style="font-size: 11pt; font-weight: bold; margin: 3px 0;">${akademik.madrasah}</p>
-                        <p style="font-size: 9.5pt; margin: 0;">${akademik.tahun} • ${akademik.semester}</p>
+                <div id="modul-printable-doc" style="font-family: 'Times New Roman', Times, serif; line-height: 1.45; background: #ffffff; color: #111827; padding: 14px 18px; border-radius: 8px;">
+                    ${kopSuratModul}
+
+                    <div style="text-align: center; margin-bottom: 12px;">
+                        <div style="font-size: 13pt; font-weight: bold; margin: 0; text-decoration: underline;">MODUL AJAR KURIKULUM BERBASIS CINTA (KBC)</div>
+                        <div style="font-size: 9.5pt; margin: 3px 0;">Sesuai KMA Nomor 1503 Tahun 2025 • Tahun Ajaran ${akademik.tahun} (${akademik.semester})</div>
                     </div>
 
-                    <h3 style="font-size: 11pt; font-weight: bold; margin-bottom: 6px;">A. INFORMASI UMUM</h3>
-                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 10pt;">
-                        <tr><td style="padding: 4px; width: 32%;"><strong>Nama Penyusun</strong></td><td style="padding: 4px;">: ${akademik.guruNama}</td></tr>
-                        <tr><td style="padding: 4px;"><strong>Mata Pelajaran</strong></td><td style="padding: 4px;">: ${mapel}</td></tr>
-                        <tr><td style="padding: 4px;"><strong>Fase / Kelas</strong></td><td style="padding: 4px;">: ${fase}</td></tr>
-                        <tr><td style="padding: 4px;"><strong>Topik / Materi Pokok</strong></td><td style="padding: 4px;">: ${materi}</td></tr>
-                        <tr><td style="padding: 4px;"><strong>Alokasi Waktu</strong></td><td style="padding: 4px;">: ${alokasi}</td></tr>
-                        <tr><td style="padding: 4px;"><strong>Pilar Kurikulum Cinta</strong></td><td style="padding: 4px;">: ${nilaiCinta}</td></tr>
+                    <div style="font-size: 11pt; font-weight: bold; background: #f3f4f6; padding: 5px 8px; border-left: 4px solid #059669; margin-bottom: 8px;">I. INFORMASI UMUM</div>
+                    <table width="100%" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 10pt;">
+                        <tr><td width="30%" style="width: 30%; border: 1px solid #d1d5db; padding: 5px; background: #f9fafb;"><strong>Nama Penyusun</strong></td><td width="70%" style="width: 70%; border: 1px solid #d1d5db; padding: 5px;">${akademik.guruNama}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb;"><strong>Satuan Pendidikan</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${akademik.madrasah}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb;"><strong>Mata Pelajaran</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${mapel}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb;"><strong>Kelas / Fase</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${fase}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb;"><strong>Topik / Materi Pokok</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;"><strong>${materi}</strong></td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb;"><strong>Alokasi Waktu</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${alokasi}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>Fokus Nilai Panca Cinta (KBC)</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${nilaiCintaText}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>Kompetensi Awal</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${aiContent.kompetensiAwal}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>8 Dimensi Profil Lulusan</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;"><ul style="margin: 0 0 0 16px; padding: 0;">${listToUL(aiContent.dimensiProfilLulusan)}</ul></td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>Sarana &amp; Prasarana</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${aiContent.saranaPrasarana}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>Target Peserta Didik</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">Peserta didik reguler/tipikal (${fase}) dengan pendekatan pembelajaran berdiferensiasi penuh kasih sayang.</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>Model &amp; Pendekatan</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${aiContent.modelMetode}</td></tr>
                     </table>
 
-                    <h3 style="font-size: 11pt; font-weight: bold; margin-bottom: 6px;">B. TUJUAN PEMBELAJARAN (BERBASIS KASIH SAYANG)</h3>
-                    <ol style="margin-left: 18px; margin-bottom: 12px; font-size: 10pt;">
-                        <li>Peserta didik mampu memahami konsep pokok materi <strong>${materi}</strong> dengan penuh kesadaran spiritual dan rasa syukur.</li>
-                        <li>Peserta didik mampu menginternalisasi nilai <strong>${nilaiCinta}</strong> dalam interaksi sehari-hari di lingkungan madrasah dan keluarga.</li>
-                        <li>Peserta didik menunjukkan sikap santun, peduli, dan saling menghargai antarsesama ciptaan Allah SWT.</li>
-                    </ol>
+                    <div style="font-size: 11pt; font-weight: bold; background: #f3f4f6; padding: 5px 8px; border-left: 4px solid #059669; margin-bottom: 8px;">II. KOMPONEN INTI</div>
+                    <table width="100%" cellpadding="5" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 10pt;">
+                        <tr><td width="30%" style="width: 30%; border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>A. Capaian Pembelajaran (CP)</strong></td><td width="70%" style="width: 70%; border: 1px solid #d1d5db; padding: 5px;">${aiContent.capaianPembelajaran}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>B. Tujuan Pembelajaran (TP)</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;"><ol style="margin: 0 0 0 18px; padding: 0;">${listToOL(aiContent.tujuanPembelajaran)}</ol></td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>C. Pemahaman Bermakna</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${aiContent.pemahamanBermakna}</td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>D. Pertanyaan Pemantik</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;"><ul style="margin: 0 0 0 16px; padding: 0;">${listToUL(aiContent.pertanyaanPemantik)}</ul></td></tr>
+                        <tr><td style="border: 1px solid #d1d5db; padding: 5px; background: #f9fafb; vertical-align: top;"><strong>E. Integrasi Kurikulum Cinta (KBC)</strong></td><td style="border: 1px solid #d1d5db; padding: 5px;">${aiContent.integrasiKBC}</td></tr>
+                    </table>
 
-                    <h3 style="font-size: 11pt; font-weight: bold; margin-bottom: 6px;">C. LANGKAH-LANGKAH KEGIATAN PEMBELAJARAN</h3>
-                    <p style="font-size: 10pt; margin-bottom: 4px;"><strong>1. Pendahuluan (10 Menit) – Salam Cinta & Koneksi Hati:</strong></p>
-                    <ul style="margin-left: 18px; margin-bottom: 8px; font-size: 10pt;">
-                        <li>Guru menyapa peserta didik dengan senyum hangat, salam penuh kasih sayang, dan menanyakan kabar perasaan hari ini.</li>
-                        <li>Berdoa bersama dengan khusyuk dilanjutkan apersepsi kisah keteladanan yang berkaitan dengan <em>${materi}</em>.</li>
-                    </ul>
-                    <p style="font-size: 10pt; margin-bottom: 4px;"><strong>2. Kegiatan Inti (50 Menit) – Eksplorasi & Refleksi Kasih Sayang:</strong></p>
-                    <ul style="margin-left: 18px; margin-bottom: 8px; font-size: 10pt;">
-                        <li><strong>Mengamati & Bertanya:</strong> Peserta didik menyimak penjelasan dan studi kasus nyata seputar <em>${materi}</em>.</li>
-                        <li><strong>Diskusi Kolaboratif:</strong> Dalam kelompok kecil, siswa berdiskusi bagaimana menerapkan nilai <em>${nilaiCinta}</em> tanpa saling menghakimi.</li>
-                        <li><strong>Aksi Nyata Cinta:</strong> Peserta didik menuliskan satu komitmen kebaikan sederhana yang akan dipraktikkan hari ini.</li>
-                    </ul>
-                    <p style="font-size: 10pt; margin-bottom: 4px;"><strong>3. Penutup (10 Menit) – Penguatan & Doa Penutup:</strong></p>
-                    <ul style="margin-left: 18px; margin-bottom: 14px; font-size: 10pt;">
-                        <li>Guru memberikan apresiasi positif atas setiap usaha belajar siswa dan menutup pembelajaran dengan doa kafaratul majelis.</li>
-                    </ul>
+                    <div style="font-size: 11pt; font-weight: bold; background: #f3f4f6; padding: 5px 8px; border-left: 4px solid #059669; margin-bottom: 8px;">III. LANGKAH-LANGKAH KEGIATAN PEMBELAJARAN (DEEP LEARNING &amp; KBC)</div>
+                    <table width="100%" cellpadding="6" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 12px;">
+                        <thead>
+                            <tr style="background: #e5e7eb;">
+                                <th width="25%" style="width: 25%; border: 1px solid #374151; padding: 6px; text-align: left;">Tahap Kegiatan</th>
+                                <th width="75%" style="width: 75%; border: 1px solid #374151; padding: 6px; text-align: left;">Deskripsi Aktivitas Guru &amp; Peserta Didik</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="border: 1px solid #374151; padding: 6px; vertical-align: top;"><strong>1. Pendahuluan</strong><br><em>(Berkesadaran / Mindful &amp; Salam Cinta)</em></td>
+                                <td style="border: 1px solid #374151; padding: 6px;"><ul style="margin: 0 0 0 16px; padding: 0;">${listToUL(aiContent.pendahuluan)}</ul></td>
+                            </tr>
+                            <tr>
+                                <td style="border: 1px solid #374151; padding: 6px; vertical-align: top;"><strong>2. Kegiatan Inti</strong><br><em>(Memahami, Mengaplikasikan, Merefleksikan)</em></td>
+                                <td style="border: 1px solid #374151; padding: 6px;"><ol style="margin: 0 0 0 18px; padding: 0;">${listToOL(aiContent.kegiatanInti)}</ol></td>
+                            </tr>
+                            <tr>
+                                <td style="border: 1px solid #374151; padding: 6px; vertical-align: top;"><strong>3. Penutup</strong><br><em>(Bermakna / Meaningful &amp; Doa)</em></td>
+                                <td style="border: 1px solid #374151; padding: 6px;"><ul style="margin: 0 0 0 16px; padding: 0;">${listToUL(aiContent.penutup)}</ul></td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-                    <h3 style="font-size: 11pt; font-weight: bold; margin-bottom: 6px;">D. ASESMEN / PENILAIAN</h3>
-                    <p style="font-size: 10pt; margin-bottom: 16px;">Penilaian dilakukan secara holistik mencakup <strong>Sikap Kasih Sayang (Observasi)</strong>, <strong>Pemahaman Konsep (Tes Lisan/Tertulis)</strong>, dan <strong>Praktik Perilaku Terpuji</strong>.</p>
+                    <div style="font-size: 11pt; font-weight: bold; background: #f3f4f6; padding: 5px 8px; border-left: 4px solid #059669; margin-bottom: 8px;">IV. ASESMEN, RUBRIK PENILAIAN, PENGAYAAN &amp; REMEDIAL</div>
+                    <table width="100%" cellpadding="5" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 12px;">
+                        <thead>
+                            <tr style="background: #e5e7eb;">
+                                <th width="25%" style="width: 25%; border: 1px solid #374151; padding: 5px; text-align: left;">Komponen Penilaian</th>
+                                <th width="75%" style="width: 75%; border: 1px solid #374151; padding: 5px; text-align: left;">Deskripsi &amp; Kriteria</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td style="border: 1px solid #374151; padding: 5px; vertical-align: top;"><strong>Asesmen Diagnostik</strong></td><td style="border: 1px solid #374151; padding: 5px;">${aiContent.asesmenDiagnostik}</td></tr>
+                            <tr><td style="border: 1px solid #374151; padding: 5px; vertical-align: top;"><strong>Asesmen Formatif</strong></td><td style="border: 1px solid #374151; padding: 5px;">${aiContent.asesmenFormatif}</td></tr>
+                            <tr><td style="border: 1px solid #374151; padding: 5px; vertical-align: top;"><strong>Asesmen Sumatif</strong></td><td style="border: 1px solid #374151; padding: 5px;">${aiContent.asesmenSumatif}</td></tr>
+                            <tr><td style="border: 1px solid #374151; padding: 5px; vertical-align: top;"><strong>Rubrik Sikap (KBC)</strong></td><td style="border: 1px solid #374151; padding: 5px;">${aiContent.rubrikSikap}</td></tr>
+                            <tr><td style="border: 1px solid #374151; padding: 5px; vertical-align: top;"><strong>Rubrik Pengetahuan</strong></td><td style="border: 1px solid #374151; padding: 5px;">${aiContent.rubrikPengetahuan}</td></tr>
+                            <tr><td style="border: 1px solid #374151; padding: 5px; vertical-align: top;"><strong>Pengayaan &amp; Remedial</strong></td><td style="border: 1px solid #374151; padding: 5px;">${aiContent.pengayaanRemedial}</td></tr>
+                        </tbody>
+                    </table>
 
-                    <table style="width: 100%; margin-top: 20px; font-size: 10pt;">
+                    <div style="font-size: 11pt; font-weight: bold; background: #f3f4f6; padding: 5px 8px; border-left: 4px solid #059669; margin-bottom: 6px;">V. GLOSARIUM &amp; DAFTAR PUSTAKA</div>
+                    <p style="font-size: 9.5pt; margin: 4px 0 2px 0;"><strong>Glosarium:</strong></p>
+                    <ul style="margin: 0 0 6px 18px; padding: 0; font-size: 9.5pt;">${listToUL(aiContent.glosarium)}</ul>
+                    <p style="font-size: 9.5pt; margin: 4px 0 2px 0;"><strong>Daftar Pustaka:</strong></p>
+                    <ul style="margin: 0 0 14px 18px; padding: 0; font-size: 9.5pt;">${listToUL(aiContent.daftarPustaka)}</ul>
+
+                    <table width="100%" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-top: 14px; margin-bottom: 18px; font-size: 10pt; page-break-inside: avoid;">
                         <tr>
-                            <td style="width: 50%; text-align: center;">
+                            <td width="50%" style="width: 50%; text-align: center; vertical-align: top; border: none;">
                                 Mengetahui,<br>Kepala Madrasah<br><br><br><br>
                                 <strong><u>${akademik.kepala || "........................................"}</u></strong><br>
                                 ${akademik.kepalaNip ? "NIP/NPK. " + akademik.kepalaNip : "NIP/NPK. ............................"}
                             </td>
-                            <td style="width: 50%; text-align: center;">
+                            <td width="50%" style="width: 50%; text-align: center; vertical-align: top; border: none;">
                                 Guru Mata Pelajaran<br><br><br><br><br>
                                 <strong><u>${akademik.guruNama}</u></strong><br>
                                 ${akademik.guruNip ? "NIP/NPK. " + akademik.guruNip : "NIP/NPK. ............................"}
                             </td>
                         </tr>
                     </table>
+
+                    <br clear="all" style="mso-special-character:line-break; page-break-before:always;" />
+
+                    <!-- LAMPIRAN LKPD LENGKAP -->
+                    <div style="padding-top: 8px;">
+                        ${kopSuratModul}
+                        <div style="text-align: center; margin-bottom: 10px;">
+                            <div style="font-size: 12pt; font-weight: bold; margin: 0; text-decoration: underline;">LEMBAR KERJA PESERTA DIDIK (LKPD)</div>
+                            <div style="font-size: 9.5pt; margin: 2px 0;">Kurikulum Berbasis Cinta (KBC) • ${mapel} (${fase})</div>
+                        </div>
+
+                        <table width="100%" cellpadding="5" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #374151; font-size: 9.5pt; margin-bottom: 10px;">
+                            <tr>
+                                <td width="52%" style="width: 52%; border: 1px solid #374151; padding: 5px;"><strong>Nama Siswa / Kelompok:</strong> .......................................</td>
+                                <td width="48%" style="width: 48%; border: 1px solid #374151; padding: 5px;"><strong>Kelas / Tanggal:</strong> ${fase} / ............................</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" style="border: 1px solid #374151; padding: 5px;"><strong>Topik / Materi Pokok:</strong> ${materi}</td>
+                            </tr>
+                        </table>
+
+                        <table width="100%" cellpadding="8" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
+                            <tr>
+                                <td style="background: #f9fafb; border: 1px solid #9ca3af; padding: 8px 10px; font-size: 9.5pt;">
+                                    <strong>Ringkasan Materi Pengantar:</strong><br>${aiContent.lkpdRingkasanMateri}
+                                </td>
+                            </tr>
+                        </table>
+
+                        <p style="font-size: 9.5pt; font-weight: bold; margin: 0 0 3px 0;">Petunjuk Pengerjaan:</p>
+                        <ol style="margin: 0 0 10px 18px; padding: 0; font-size: 9.5pt;">
+                            <li>Awali kegiatan belajar dengan membaca Basmalah dan berdoa dengan sepenuh hati.</li>
+                            <li>Bacalah ringkasan materi dan diskusikan pertanyaan di bawah ini dengan penuh kasih sayang dan saling menghargai.</li>
+                            <li>Tuliskan jawabanmu dengan rapi, jujur, dan santun.</li>
+                        </ol>
+
+                        <p style="font-size: 10pt; font-weight: bold; margin: 0 0 5px 0;">A. Uji Pemahaman Konsep (${materi})</p>
+                        <table width="100%" cellpadding="5" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 12px;">
+                            <thead>
+                                <tr style="background: #e5e7eb;">
+                                    <th width="7%" style="width: 7%; border: 1px solid #374151; padding: 5px; text-align: center;">No</th>
+                                    <th width="48%" style="width: 48%; border: 1px solid #374151; padding: 5px; text-align: left;">Pertanyaan / Soal Eksplorasi</th>
+                                    <th width="45%" style="width: 45%; border: 1px solid #374151; padding: 5px; text-align: left;">Jawaban Peserta Didik</th>
+                                </tr>
+                            </thead>
+                            <tbody>${lkpdSoalRows}</tbody>
+                        </table>
+
+                        <p style="font-size: 10pt; font-weight: bold; margin: 0 0 5px 0;">B. Studi Kasus &amp; Pemecahan Masalah (HOTS)</p>
+                        <table width="100%" cellpadding="8" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 12px;">
+                            <tr>
+                                <td style="border: 1px solid #374151; padding: 8px 10px;">
+                                    <p style="margin: 0 0 6px 0;"><strong>Kasus:</strong> ${aiContent.lkpdStudiKasus}</p>
+                                    <p style="margin: 0 0 4px 0;"><strong>Jawaban / Pendapatmu:</strong></p>
+                                    <p style="margin: 8px 0; border-bottom: 1px dotted #6b7280;">&nbsp;</p>
+                                    <p style="margin: 8px 0; border-bottom: 1px dotted #6b7280;">&nbsp;</p>
+                                    <p style="margin: 8px 0; border-bottom: 1px dotted #6b7280;">&nbsp;</p>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <p style="font-size: 10pt; font-weight: bold; margin: 0 0 5px 0;">C. Refleksi &amp; Aksi Nyata Kurikulum Cinta</p>
+                        <table width="100%" cellpadding="8" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 12px;">
+                            <tr>
+                                <td style="border: 1px solid #374151; padding: 8px 10px;">
+                                    <p style="margin: 0 0 6px 0;">${aiContent.lkpdRefleksiCinta}</p>
+                                    <p style="margin: 8px 0; border-bottom: 1px dotted #6b7280;">&nbsp;</p>
+                                    <p style="margin: 8px 0; border-bottom: 1px dotted #6b7280;">&nbsp;</p>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <table width="100%" cellpadding="6" cellspacing="0" style="width: 100%; border-collapse: collapse; font-size: 9pt; page-break-inside: avoid;">
+                            <tr>
+                                <td width="50%" style="width: 50%; border: 1px solid #374151; padding: 6px; vertical-align: top;"><strong>Catatan / Apresiasi Guru:</strong><br><br><br></td>
+                                <td width="25%" style="width: 25%; border: 1px solid #374151; padding: 6px; text-align: center; vertical-align: top;"><strong>Nilai LKPD</strong><br><br><br></td>
+                                <td width="25%" style="width: 25%; border: 1px solid #374151; padding: 6px; text-align: center; vertical-align: top;"><strong>Paraf Guru</strong><br><br><br></td>
+                            </tr>
+                        </table>
+                    </div>
                 </div>
             `;
 
             lastGeneratedModulHTML = html;
-            document.getElementById('modul-output-container').innerHTML = html;
+            outContainer.innerHTML = html;
             ['btn-download-docx', 'btn-download-pdf', 'btn-copy-modul'].forEach(id => {
                 document.getElementById(id).classList.remove('hidden');
             });
 
+            btn.disabled = false;
+            btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i><span>Generate Modul Ajar Lengkap</span>`;
+            safeCreateIcons();
+
             modulCount++;
             updateDashboardStats();
             saveAllToCloud();
-            showToast("Modul Ajar Kurikulum Cinta berhasil dibuat!");
+            showToast("Modul Ajar KBC Lengkap + LKPD berhasil dibuat!");
         };
 
         window.downloadModulDOCX = function() {
             if (!lastGeneratedModulHTML) return;
-            const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body>";
-            const footer = "</body></html>";
-            const blob = new Blob(['\ufeff', header + lastGeneratedModulHTML + footer], { type: 'application/msword' });
+            const wordHeader = `
+                <html xmlns:v="urn:schemas-microsoft-com:vml"
+                      xmlns:o="urn:schemas-microsoft-com:office:office"
+                      xmlns:w="urn:schemas-microsoft-com:office:word"
+                      xmlns:m="http://schemas.microsoft.com/office/2004/12/omml"
+                      xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <meta charset="utf-8">
+                    <title>Modul Ajar KBC - ${akademik.madrasah}</title>
+                    <!--[if gte mso 9]>
+                    <xml>
+                        <w:WordDocument>
+                            <w:View>Print</w:View>
+                            <w:Zoom>100</w:Zoom>
+                            <w:DoNotOptimizeForBrowser/>
+                        </w:WordDocument>
+                    </xml>
+                    <![endif]-->
+                    <style>
+                        @page WordSection1 {
+                            size: 21.0cm 29.7cm;
+                            margin: 1.5cm 1.5cm 1.5cm 1.5cm;
+                            mso-header-margin: 1.0cm;
+                            mso-footer-margin: 1.0cm;
+                        }
+                        div.WordSection1 { page: WordSection1; }
+                        body {
+                            font-family: 'Times New Roman', Times, serif;
+                            font-size: 10.5pt;
+                            line-height: 1.4;
+                            color: #111827;
+                        }
+                        table {
+                            border-collapse: collapse;
+                            mso-table-lspace: 0pt;
+                            mso-table-rspace: 0pt;
+                        }
+                        td, th {
+                            mso-line-height-rule: exactly;
+                        }
+                        ul, ol {
+                            margin-top: 2pt;
+                            margin-bottom: 4pt;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="WordSection1">
+            `;
+            const wordFooter = `</div></body></html>`;
+            const blob = new Blob(['\ufeff', wordHeader + lastGeneratedModulHTML + wordFooter], { type: 'application/msword;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Modul_Ajar_KBC_${akademik.madrasah.replace(/\s+/g, '_')}.doc`;
+            a.download = `Modul_Ajar_KBC_2026_${akademik.madrasah.replace(/\s+/g, '_')}.doc`;
             a.click();
             URL.revokeObjectURL(url);
+            showToast("Dokumen Word (.doc) format rapi siap dibuka!");
         };
 
         window.downloadModulPDF = function() {
