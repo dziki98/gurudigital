@@ -462,6 +462,10 @@
                             <button onclick="markAllPresent()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition">
                                 Hadir Semua
                             </button>
+                            <button onclick="exportAbsensiPDF()" class="px-4 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-300 border border-red-500/30 text-xs font-medium transition flex items-center gap-1.5">
+                                <i data-lucide="file-down" class="w-4 h-4"></i>
+                                Unduh Rekap (.pdf)
+                            </button>
                             <button onclick="exportAbsensiXLSX()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition flex items-center gap-1.5">
                                 <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
                                 Unduh Rekap (.xlsx)
@@ -502,6 +506,10 @@
                             <button onclick="openTambahKolomNilaiModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-medium transition flex items-center gap-1.5">
                                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
                                 Tambah Jenis Penilaian
+                            </button>
+                            <button onclick="exportNilaiPDF()" class="px-4 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 text-red-300 border border-red-500/30 text-xs font-medium transition flex items-center gap-1.5">
+                                <i data-lucide="file-down" class="w-4 h-4"></i>
+                                Unduh Rekap (.pdf)
                             </button>
                             <button onclick="exportNilaiXLSX()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium transition flex items-center gap-1.5">
                                 <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
@@ -1836,37 +1844,214 @@
             showToast(`Rekap kehadiran ${selectedMapel} (${selectedKelas}) berhasil diunduh (.xlsx)!`);
         };
 
+        function buildRekapKopSuratHTML(judulDokumen, subJudulInfoRows) {
+            const sekolah = akademik.sekolahNama || "MIS MQ AN-NUUR";
+            const alamat = akademik.sekolahAlamat || "Jl. Pesantren MQ An-Nuur, Kab. Subang, Jawa Barat";
+            const nsm = akademik.sekolahNsm || "-";
+            const npsn = akademik.sekolahNpsn || "-";
+
+            const logoCell = akademik.sekolahLogo
+                ? `<td style="width: 78px; text-align: center; vertical-align: middle;"><img src="${akademik.sekolahLogo}" style="width:66px;height:66px;object-fit:contain;" /></td>`
+                : "";
+
+            return `
+                <table style="width: 100%; border-bottom: 3px double #000000; padding-bottom: 8px; margin-bottom: 14px; border-collapse: collapse;">
+                    <tr>
+                        ${logoCell}
+                        <td style="text-align: center; vertical-align: middle;">
+                            <div style="font-size: 11.5pt; font-weight: bold; letter-spacing: 0.4px;">KEMENTERIAN AGAMA REPUBLIK INDONESIA</div>
+                            <div style="font-size: 14.5pt; font-weight: bold; margin: 2px 0;">${sekolah.toUpperCase()}</div>
+                            <div style="font-size: 9pt; color: #374151;">NSM: ${nsm} | NPSN: ${npsn}</div>
+                            <div style="font-size: 9pt; color: #374151;">${alamat}</div>
+                        </td>
+                    </tr>
+                </table>
+                <div style="text-align: center; margin-bottom: 12px;">
+                    <div style="font-size: 12pt; font-weight: bold; text-decoration: underline;">${judulDokumen}</div>
+                </div>
+                <table style="width: 100%; font-size: 9.5pt; margin-bottom: 12px; border-collapse: collapse;">
+                    ${subJudulInfoRows}
+                </table>
+            `;
+        }
+
+        function buildRekapTandaTanganHTML() {
+            const sekolah = akademik.sekolahNama || "MIS MQ AN-NUUR";
+            const kepala = akademik.sekolahKepala || "-";
+            const kepalaNip = akademik.sekolahKepalaNip || "-";
+            const guru = akademik.guruNama || "-";
+            const guruNip = akademik.guruNip || "-";
+            const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+            return `
+                <table style="width: 100%; margin-top: 22px; font-size: 9.5pt; border-collapse: collapse; page-break-inside: avoid;">
+                    <tr>
+                        <td style="width: 50%; text-align: center; vertical-align: top;">
+                            <div>Mengetahui,</div>
+                            <div>Kepala ${sekolah}</div>
+                            <div style="height: 54px;"></div>
+                            <div style="font-weight: bold; text-decoration: underline;">${kepala}</div>
+                            <div>NIP/NPK. ${kepalaNip}</div>
+                        </td>
+                        <td style="width: 50%; text-align: center; vertical-align: top;">
+                            <div>Subang, ${todayStr}</div>
+                            <div>Guru Mata Pelajaran,</div>
+                            <div style="height: 54px;"></div>
+                            <div style="font-weight: bold; text-decoration: underline;">${guru}</div>
+                            <div>NIP/NPK. ${guruNip}</div>
+                        </td>
+                    </tr>
+                </table>
+            `;
+        }
+
+        window.exportAbsensiPDF = function() {
+            if (typeof html2pdf === 'undefined') {
+                showToast("Library PDF sedang dimuat, silakan coba sesaat lagi.", "info");
+                return;
+            }
+            const selectedMapel = document.getElementById('absen-mapel-select')?.value || (akademik.mapelList?.[0] || "Akidah Akhlak");
+            const selectedKelas = document.getElementById('absen-kelas-select').value;
+            const selectedTanggal = document.getElementById('absen-tanggal')?.value || new Date().toISOString().split('T')[0];
+            const classStudents = students.filter(s => s.kelas === selectedKelas);
+
+            if (classStudents.length === 0) {
+                showToast(`Belum ada data siswa di ${selectedKelas} untuk diunduh.`, "info");
+                return;
+            }
+
+            const dateSet = new Set();
+            const prefix = `${selectedMapel}__`;
+            classStudents.forEach(s => {
+                if (s.absenRecords) {
+                    Object.keys(s.absenRecords).forEach(k => {
+                        if (k.startsWith(prefix)) dateSet.add(k.slice(prefix.length));
+                    });
+                }
+            });
+            dateSet.add(selectedTanggal);
+            const sortedDates = Array.from(dateSet).sort();
+
+            const infoRows = `
+                <tr>
+                    <td style="width: 18%; padding: 2px 0;"><strong>Mata Pelajaran</strong></td>
+                    <td style="width: 34%; padding: 2px 0;">: ${selectedMapel}</td>
+                    <td style="width: 18%; padding: 2px 0;"><strong>Tahun Ajaran</strong></td>
+                    <td style="width: 30%; padding: 2px 0;">: ${akademik.tahun || "-"}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 2px 0;"><strong>Kelas / Rombel</strong></td>
+                    <td style="padding: 2px 0;">: ${selectedKelas}</td>
+                    <td style="padding: 2px 0;"><strong>Semester</strong></td>
+                    <td style="padding: 2px 0;">: ${akademik.semester || "-"}</td>
+                </tr>
+            `;
+
+            const dateHeaders = sortedDates.map(tgl => {
+                const shortTgl = tgl.slice(5).split('-').reverse().join('/');
+                return `<th style="border: 1px solid #374151; padding: 4px 3px; text-align: center; font-size: 7.5pt;">${shortTgl}</th>`;
+            }).join('');
+
+            const bodyRows = classStudents.map((s, idx) => {
+                let countH = 0, countS = 0, countI = 0, countA = 0;
+                const dateCells = sortedDates.map(tgl => {
+                    const st = getStudentAbsenStatus(s, selectedMapel, tgl);
+                    if (st === 'H') countH++;
+                    else if (st === 'S') countS++;
+                    else if (st === 'I') countI++;
+                    else if (st === 'A') countA++;
+                    const color = st === 'A' ? '#dc2626' : (st === 'S' || st === 'I' ? '#d97706' : '#111827');
+                    return `<td style="border: 1px solid #374151; padding: 4px 2px; text-align: center; font-size: 8pt; color: ${color}; font-weight: ${st !== 'H' ? 'bold' : 'normal'};">${st}</td>`;
+                }).join('');
+
+                const pct = sortedDates.length > 0 ? Math.round((countH / sortedDates.length) * 100) + "%" : "0%";
+                return `
+                    <tr>
+                        <td style="border: 1px solid #374151; padding: 4px; text-align: center; font-size: 8.5pt;">${idx + 1}</td>
+                        <td style="border: 1px solid #374151; padding: 4px 6px; font-size: 8.5pt;">${s.nama}</td>
+                        <td style="border: 1px solid #374151; padding: 4px; text-align: center; font-size: 8pt;">${s.nisn || '-'}</td>
+                        ${dateCells}
+                        <td style="border: 1px solid #374151; padding: 4px 3px; text-align: center; font-size: 8.5pt; font-weight: bold;">${countH}</td>
+                        <td style="border: 1px solid #374151; padding: 4px 3px; text-align: center; font-size: 8.5pt;">${countS}</td>
+                        <td style="border: 1px solid #374151; padding: 4px 3px; text-align: center; font-size: 8.5pt;">${countI}</td>
+                        <td style="border: 1px solid #374151; padding: 4px 3px; text-align: center; font-size: 8.5pt;">${countA}</td>
+                        <td style="border: 1px solid #374151; padding: 4px 4px; text-align: center; font-size: 8.5pt; font-weight: bold;">${pct}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const container = document.createElement('div');
+            container.style.background = '#ffffff';
+            container.style.color = '#111827';
+            container.style.fontFamily = "'Times New Roman', Times, serif";
+            container.style.padding = '16px 20px';
+            container.innerHTML = `
+                ${buildRekapKopSuratHTML("REKAPITULASI KEHADIRAN PESERTA DIDIK", infoRows)}
+                <table style="width: 100%; border-collapse: collapse; margin-top: 6px;">
+                    <thead>
+                        <tr style="background-color: #f3f4f6;">
+                            <th style="border: 1px solid #374151; padding: 5px 4px; text-align: center; font-size: 8.5pt; width: 28px;">No</th>
+                            <th style="border: 1px solid #374151; padding: 5px 6px; text-align: left; font-size: 8.5pt;">Nama Siswa</th>
+                            <th style="border: 1px solid #374151; padding: 5px 4px; text-align: center; font-size: 8pt; width: 78px;">NISN</th>
+                            ${dateHeaders}
+                            <th style="border: 1px solid #374151; padding: 5px 3px; text-align: center; font-size: 8pt; width: 24px;">H</th>
+                            <th style="border: 1px solid #374151; padding: 5px 3px; text-align: center; font-size: 8pt; width: 24px;">S</th>
+                            <th style="border: 1px solid #374151; padding: 5px 3px; text-align: center; font-size: 8pt; width: 24px;">I</th>
+                            <th style="border: 1px solid #374151; padding: 5px 3px; text-align: center; font-size: 8pt; width: 24px;">A</th>
+                            <th style="border: 1px solid #374151; padding: 5px 4px; text-align: center; font-size: 8pt; width: 42px;">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>${bodyRows}</tbody>
+                </table>
+                ${buildRekapTandaTanganHTML()}
+            `;
+
+            const safeMapel = selectedMapel.replace(/\s+/g, '_');
+            const safeKelas = (selectedKelas || "Kelas").replace(/\s+/g, '_');
+            const orientation = sortedDates.length > 7 ? 'landscape' : 'portrait';
+
+            showToast("Menyiapkan PDF Rekap Kehadiran...", "info");
+            html2pdf().set({
+                margin: [10, 10, 10, 10],
+                filename: `Rekap_Kehadiran_${safeMapel}_${safeKelas}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation }
+            }).from(container).save().then(() => {
+                showToast(`Rekap kehadiran ${selectedMapel} (${selectedKelas}) berhasil diunduh (.pdf)!`);
+            });
+        };
+
         window.renderNilai = function() {
             const selectedMapel = document.getElementById('nilai-mapel-select')?.value || (akademik.mapelList?.[0] || "Akidah Akhlak");
             const selectedKelas = document.getElementById('nilai-kelas-select').value;
-            const cols = getAssessmentColumns(selectedMapel, selectedKelas);
             const thead = document.getElementById('nilai-thead');
             const tbody = document.getElementById('nilai-tbody');
+            const cols = getAssessmentColumns(selectedMapel, selectedKelas);
             const classStudents = students.filter(s => s.kelas === selectedKelas);
 
             thead.innerHTML = `
                 <tr class="border-b border-slate-700 text-xs uppercase text-slate-400 bg-slate-900/50">
-                    <th class="py-3.5 px-4 rounded-tl-xl min-w-[180px]">Nama Siswa</th>
+                    <th class="py-3 px-4 rounded-tl-xl">Nama Siswa</th>
                     ${cols.map(col => `
-                        <th class="py-3 px-2 text-center min-w-[95px]">
-                            <div class="inline-flex items-center justify-center gap-1 group">
+                        <th class="py-3 px-3 text-center w-28">
+                            <div class="inline-flex items-center justify-center gap-1">
                                 <span>${col.label}</span>
                                 ${cols.length > 1 ? `
-                                    <button onclick="confirmDeleteAssessmentType('${col.id}')" class="text-slate-500 hover:text-red-400 transition p-0.5" title="Hapus Kolom ${col.label}">
+                                    <button onclick="confirmDeleteAssessmentCol('${col.id}')" class="text-slate-500 hover:text-red-400 transition" title="Hapus kolom ${col.label}">
                                         <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
                                     </button>
                                 ` : ''}
                             </div>
                         </th>
                     `).join('')}
-                    <th class="py-3.5 px-4 text-center w-28">Rata-rata</th>
-                    <th class="py-3.5 px-4 text-center rounded-tr-xl w-32">Predikat</th>
+                    <th class="py-3 px-3 text-center w-24 text-emerald-400">Rata-rata</th>
+                    <th class="py-3 px-4 text-center rounded-tr-xl w-28">Predikat</th>
                 </tr>
             `;
 
-            const colSpanTotal = cols.length + 3;
             if (classStudents.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${colSpanTotal}" class="py-8 text-center text-slate-400 text-xs">Belum ada data siswa di ${selectedKelas}.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${cols.length + 3}" class="py-8 text-center text-slate-400 text-xs">Belum ada siswa di ${selectedKelas}.</td></tr>`;
                 safeCreateIcons();
                 return;
             }
@@ -1876,31 +2061,24 @@
                 const akhir = calculateFinalScore(s, selectedMapel);
                 let predikat = "D";
                 let badgeColor = "bg-red-500/10 text-red-400 border-red-500/20";
-                if (akhir >= 90) {
-                    predikat = "A (Sangat Baik)";
-                    badgeColor = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-                } else if (akhir >= 80) {
-                    predikat = "B (Baik)";
-                    badgeColor = "bg-blue-500/10 text-blue-400 border-blue-500/20";
-                } else if (akhir >= 75) {
-                    predikat = "C (Cukup)";
-                    badgeColor = "bg-amber-500/10 text-amber-400 border-amber-500/20";
-                }
+                if (akhir >= 90) { predikat = "A (Sangat Baik)"; badgeColor = "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"; }
+                else if (akhir >= 80) { predikat = "B (Baik)"; badgeColor = "bg-blue-500/10 text-blue-400 border-blue-500/20"; }
+                else if (akhir >= 75) { predikat = "C (Cukup)"; badgeColor = "bg-amber-500/10 text-amber-400 border-amber-500/20"; }
 
                 return `
                     <tr class="hover:bg-slate-800/60 transition">
-                        <td class="py-3.5 px-4 font-medium text-white">${s.nama}</td>
+                        <td class="py-3 px-4 font-medium text-white">${s.nama}</td>
                         ${cols.map(col => {
-                            const rawVal = (subjectScores && subjectScores[col.id] !== undefined && subjectScores[col.id] !== null && subjectScores[col.id] !== 0) ? subjectScores[col.id] : '';
+                            const val = (subjectScores && subjectScores[col.id] !== undefined) ? subjectScores[col.id] : 0;
                             return `
-                                <td class="py-2.5 px-2 text-center">
-                                    <input type="number" min="0" max="100" value="${rawVal}" placeholder="0" onfocus="this.select()" onchange="updateScore(${s.id}, '${col.id}', this.value)" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center text-white placeholder-slate-600 text-xs focus:outline-none focus:border-emerald-500">
+                                <td class="py-3 px-3 text-center">
+                                    <input type="number" min="0" max="100" value="${val}" onchange="updateStudentScore(${s.id}, '${col.id}', this.value)" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center text-white text-xs focus:border-emerald-500 focus:outline-none">
                                 </td>
                             `;
                         }).join('')}
-                        <td class="py-3.5 px-4 text-center font-bold text-emerald-400">${akhir}</td>
-                        <td class="py-3.5 px-4 text-center">
-                            <span class="px-2.5 py-1 rounded-lg border text-xs font-medium ${badgeColor}">${predikat}</span>
+                        <td class="py-3 px-3 text-center font-bold text-emerald-400">${akhir}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2.5 py-1 rounded-full border text-[11px] font-medium ${badgeColor}">${predikat}</span>
                         </td>
                     </tr>
                 `;
@@ -1909,37 +2087,39 @@
             safeCreateIcons();
         };
 
-        window.updateScore = function(studentId, colId, value) {
+        window.updateStudentScore = function(studentId, colId, value) {
             const selectedMapel = document.getElementById('nilai-mapel-select')?.value || (akademik.mapelList?.[0] || "Akidah Akhlak");
-            const val = Math.max(0, Math.min(100, parseInt(value) || 0));
+            const defaultMapel = (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
             const student = students.find(s => s.id === studentId);
-            if (student) {
-                if (!student.scoresByMapel) student.scoresByMapel = {};
-                if (!student.scoresByMapel[selectedMapel]) {
-                    const defaultMapel = (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
-                    student.scoresByMapel[selectedMapel] = (selectedMapel === defaultMapel && student.scores) ? { ...student.scores } : {};
-                }
-                student.scoresByMapel[selectedMapel][colId] = val;
+            if (!student) return;
+            let num = parseInt(value, 10);
+            if (isNaN(num) || num < 0) num = 0;
+            if (num > 100) num = 100;
 
-                const defaultMapel = (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
-                if (selectedMapel === defaultMapel) {
-                    if (!student.scores) student.scores = {};
-                    student.scores[colId] = val;
-                }
-
-                saveAllToCloud();
-                renderNilai();
-                updateDashboardStats();
+            if (!student.scoresByMapel) student.scoresByMapel = {};
+            if (!student.scoresByMapel[selectedMapel]) {
+                student.scoresByMapel[selectedMapel] = (selectedMapel === defaultMapel && student.scores)
+                    ? { ...student.scores }
+                    : {};
             }
+            student.scoresByMapel[selectedMapel][colId] = num;
+            if (selectedMapel === defaultMapel) {
+                if (!student.scores) student.scores = {};
+                student.scores[colId] = num;
+            }
+            saveAllToCloud();
+            renderNilai();
+            updateDashboardStats();
         };
 
         window.openTambahKolomNilaiModal = function() {
-            document.getElementById('input-kolom-nama').value = "";
+            const input = document.getElementById('input-kolom-nama');
+            if (input) input.value = "";
             const modal = document.getElementById('tambah-nilai-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             safeCreateIcons();
-            setTimeout(() => document.getElementById('input-kolom-nama').focus(), 50);
+            if (input) input.focus();
         };
 
         window.closeTambahKolomNilaiModal = function() {
@@ -1949,60 +2129,59 @@
         };
 
         window.setQuickKolomName = function(name) {
-            document.getElementById('input-kolom-nama').value = name;
+            const input = document.getElementById('input-kolom-nama');
+            if (input) {
+                input.value = name;
+                input.focus();
+            }
         };
 
         window.submitTambahKolomNilai = function(event) {
             event.preventDefault();
-            const label = document.getElementById('input-kolom-nama').value.trim();
-            if (!label) return;
-
             const selectedMapel = document.getElementById('nilai-mapel-select')?.value || (akademik.mapelList?.[0] || "Akidah Akhlak");
             const selectedKelas = document.getElementById('nilai-kelas-select').value;
-            if (!selectedKelas) {
-                showToast("Pilih kelas terlebih dahulu sebelum menambah jenis penilaian.", "info");
-                return;
-            }
+            const input = document.getElementById('input-kolom-nama');
+            const label = (input.value || "").trim();
+            if (!label) return;
 
-            const currentCols = getAssessmentColumns(selectedMapel, selectedKelas).map(c => ({ ...c }));
-            const exists = currentCols.some(c => c.label.toLowerCase() === label.toLowerCase());
-            if (exists) {
+            const currentCols = getAssessmentColumns(selectedMapel, selectedKelas);
+            if (currentCols.some(c => c.label.toLowerCase() === label.toLowerCase())) {
                 showToast(`Jenis penilaian "${label}" sudah ada di ${selectedMapel} (${selectedKelas}).`, "info");
                 return;
             }
 
-            const newId = 'col_' + Date.now();
-            currentCols.push({ id: newId, label });
-            setAssessmentColumns(selectedMapel, selectedKelas, currentCols);
-            saveAllToCloud();
+            const newId = "col_" + Date.now();
+            const updatedCols = [...currentCols, { id: newId, label }];
+            setAssessmentColumns(selectedMapel, selectedKelas, updatedCols);
 
+            saveAllToCloud();
+            window.closeTambahKolomNilaiModal();
             renderNilai();
             updateDashboardStats();
-            window.closeTambahKolomNilaiModal();
             showToast(`Kolom "${label}" ditambahkan khusus untuk ${selectedMapel} (${selectedKelas})!`);
         };
 
-        window.confirmDeleteAssessmentType = function(colId) {
+        window.confirmDeleteAssessmentCol = function(colId) {
             const selectedMapel = document.getElementById('nilai-mapel-select')?.value || (akademik.mapelList?.[0] || "Akidah Akhlak");
             const selectedKelas = document.getElementById('nilai-kelas-select').value;
-            const currentCols = getAssessmentColumns(selectedMapel, selectedKelas).map(c => ({ ...c }));
+            const currentCols = getAssessmentColumns(selectedMapel, selectedKelas);
             const col = currentCols.find(c => c.id === colId);
             if (!col) return;
 
             openModal(
-                `Hapus Jenis Penilaian "${col.label}"?`,
-                `Kolom penilaian <strong>${col.label}</strong> pada <strong>${selectedMapel} (${selectedKelas})</strong> beserta nilainya akan dihapus.`,
-                "Ya, Hapus Kolom",
+                `Hapus Kolom "${col.label}" (${selectedKelas})?`,
+                `Kolom penilaian <strong>${col.label}</strong> khusus pada mata pelajaran <strong>${selectedMapel} (${selectedKelas})</strong> akan dihapus tanpa memengaruhi kelas atau mapel lain.`,
+                "Hapus Kolom",
                 true,
                 () => {
                     const updatedCols = currentCols.filter(c => c.id !== colId);
                     setAssessmentColumns(selectedMapel, selectedKelas, updatedCols);
+                    const defaultMapel = (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
                     students.forEach(s => {
                         if (s.kelas === selectedKelas) {
                             if (s.scoresByMapel && s.scoresByMapel[selectedMapel]) {
                                 delete s.scoresByMapel[selectedMapel][colId];
                             }
-                            const defaultMapel = (akademik.mapelList && akademik.mapelList[0]) || "Akidah Akhlak";
                             if (selectedMapel === defaultMapel && s.scores) {
                                 delete s.scores[colId];
                             }
@@ -2011,7 +2190,7 @@
                     saveAllToCloud();
                     renderNilai();
                     updateDashboardStats();
-                    showToast(`Kolom "${col.label}" dihapus dari ${selectedMapel} (${selectedKelas}).`);
+                    showToast(`Kolom penilaian "${col.label}" di ${selectedMapel} (${selectedKelas}) dihapus.`);
                 }
             );
         };
@@ -2027,11 +2206,11 @@
             const classStudents = students.filter(s => s.kelas === selectedKelas);
 
             if (classStudents.length === 0) {
-                showToast(`Belum ada data siswa di ${selectedKelas} untuk diunduh.`, "info");
+                showToast(`Belum ada data siswa di ${selectedKelas} untuk diekspor.`, "info");
                 return;
             }
 
-            const exportRows = classStudents.map((s, i) => {
+            const exportRows = classStudents.map((s, idx) => {
                 const subjectScores = getStudentSubjectScores(s, selectedMapel);
                 const akhir = calculateFinalScore(s, selectedMapel);
                 let predikat = "D";
@@ -2040,17 +2219,15 @@
                 else if (akhir >= 75) predikat = "C (Cukup)";
 
                 const row = {
-                    No: i + 1,
+                    No: idx + 1,
                     "Nama Siswa": s.nama,
                     NISN: s.nisn || "-",
                     Kelas: s.kelas,
                     "Mata Pelajaran": selectedMapel
                 };
-
-                cols.forEach(c => {
-                    row[c.label] = (subjectScores && subjectScores[c.id] !== undefined) ? subjectScores[c.id] : 0;
+                cols.forEach(col => {
+                    row[col.label] = (subjectScores && subjectScores[col.id]) || 0;
                 });
-
                 row["Rata-rata"] = akhir;
                 row["Predikat"] = predikat;
                 return row;
@@ -2067,170 +2244,217 @@
             showToast(`Rekap nilai ${selectedMapel} (${selectedKelas}) berhasil diunduh (.xlsx)!`);
         };
 
-        // ==========================================
-        // 5. GENERATOR MODUL AJAR (GEMINI API + KBC)
-        // ==========================================
-        window.toggleAllKBC = function() {
-            const checkboxes = document.querySelectorAll('input[name="modul-kbc-item"]');
-            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
-            checkboxes.forEach(cb => cb.checked = !allChecked);
+        window.exportNilaiPDF = function() {
+            if (typeof html2pdf === 'undefined') {
+                showToast("Library PDF sedang dimuat, silakan coba sesaat lagi.", "info");
+                return;
+            }
+            const selectedMapel = document.getElementById('nilai-mapel-select')?.value || (akademik.mapelList?.[0] || "Akidah Akhlak");
+            const selectedKelas = document.getElementById('nilai-kelas-select').value;
+            const cols = getAssessmentColumns(selectedMapel, selectedKelas);
+            const classStudents = students.filter(s => s.kelas === selectedKelas);
+
+            if (classStudents.length === 0) {
+                showToast(`Belum ada data siswa di ${selectedKelas} untuk diunduh.`, "info");
+                return;
+            }
+
+            const infoRows = `
+                <tr>
+                    <td style="width: 18%; padding: 2px 0;"><strong>Mata Pelajaran</strong></td>
+                    <td style="width: 34%; padding: 2px 0;">: ${selectedMapel}</td>
+                    <td style="width: 18%; padding: 2px 0;"><strong>Tahun Ajaran</strong></td>
+                    <td style="width: 30%; padding: 2px 0;">: ${akademik.tahun || "-"}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 2px 0;"><strong>Kelas / Rombel</strong></td>
+                    <td style="padding: 2px 0;">: ${selectedKelas}</td>
+                    <td style="padding: 2px 0;"><strong>Semester</strong></td>
+                    <td style="padding: 2px 0;">: ${akademik.semester || "-"}</td>
+                </tr>
+            `;
+
+            const colHeaders = cols.map(c =>
+                `<th style="border: 1px solid #374151; padding: 5px 4px; text-align: center; font-size: 8.5pt;">${c.label}</th>`
+            ).join('');
+
+            const bodyRows = classStudents.map((s, idx) => {
+                const subjectScores = getStudentSubjectScores(s, selectedMapel);
+                const akhir = calculateFinalScore(s, selectedMapel);
+                let predikat = "D";
+                if (akhir >= 90) predikat = "A (Sangat Baik)";
+                else if (akhir >= 80) predikat = "B (Baik)";
+                else if (akhir >= 75) predikat = "C (Cukup)";
+
+                const scoreCells = cols.map(c => {
+                    const val = (subjectScores && subjectScores[c.id] !== undefined && subjectScores[c.id] !== 0) ? subjectScores[c.id] : "-";
+                    return `<td style="border: 1px solid #374151; padding: 4px; text-align: center; font-size: 8.5pt;">${val}</td>`;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td style="border: 1px solid #374151; padding: 4px; text-align: center; font-size: 8.5pt;">${idx + 1}</td>
+                        <td style="border: 1px solid #374151; padding: 4px 6px; font-size: 8.5pt;">${s.nama}</td>
+                        <td style="border: 1px solid #374151; padding: 4px; text-align: center; font-size: 8pt;">${s.nisn || '-'}</td>
+                        ${scoreCells}
+                        <td style="border: 1px solid #374151; padding: 4px; text-align: center; font-size: 8.5pt; font-weight: bold;">${akhir}</td>
+                        <td style="border: 1px solid #374151; padding: 4px 6px; text-align: center; font-size: 8pt;">${predikat}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const container = document.createElement('div');
+            container.style.background = '#ffffff';
+            container.style.color = '#111827';
+            container.style.fontFamily = "'Times New Roman', Times, serif";
+            container.style.padding = '16px 20px';
+            container.innerHTML = `
+                ${buildRekapKopSuratHTML("DAFTAR NILAI DAN REKAPITULASI HASIL BELAJAR", infoRows)}
+                <table style="width: 100%; border-collapse: collapse; margin-top: 6px;">
+                    <thead>
+                        <tr style="background-color: #f3f4f6;">
+                            <th style="border: 1px solid #374151; padding: 5px 4px; text-align: center; font-size: 8.5pt; width: 28px;">No</th>
+                            <th style="border: 1px solid #374151; padding: 5px 6px; text-align: left; font-size: 8.5pt;">Nama Siswa</th>
+                            <th style="border: 1px solid #374151; padding: 5px 4px; text-align: center; font-size: 8pt; width: 78px;">NISN</th>
+                            ${colHeaders}
+                            <th style="border: 1px solid #374151; padding: 5px 4px; text-align: center; font-size: 8.5pt; width: 58px;">Rata-rata</th>
+                            <th style="border: 1px solid #374151; padding: 5px 6px; text-align: center; font-size: 8.5pt; width: 92px;">Predikat</th>
+                        </tr>
+                    </thead>
+                    <tbody>${bodyRows}</tbody>
+                </table>
+                ${buildRekapTandaTanganHTML()}
+            `;
+
+            const safeMapel = selectedMapel.replace(/\s+/g, '_');
+            const safeKelas = (selectedKelas || "Kelas").replace(/\s+/g, '_');
+            const orientation = cols.length > 6 ? 'landscape' : 'portrait';
+
+            showToast("Menyiapkan PDF Rekap Nilai...", "info");
+            html2pdf().set({
+                margin: [10, 10, 10, 10],
+                filename: `Rekap_Nilai_${safeMapel}_${safeKelas}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation }
+            }).from(container).save().then(() => {
+                showToast(`Rekap nilai ${selectedMapel} (${selectedKelas}) berhasil diunduh (.pdf)!`);
+            });
         };
 
-        window.generateModulAI = async function() {
-            const mapel = document.getElementById('modul-mapel').value;
+        // ==========================================
+        // 5. GENERATOR MODUL AJAR AI (KBC) & EXPORT DOCX/PDF
+        // ==========================================
+        let lastGeneratedModulMeta = null;
+
+        function getSelectedKBCValues() {
+            const checked = Array.from(document.querySelectorAll('input[name="modul-kbc-item"]:checked')).map(el => el.value);
+            return checked.length > 0 ? checked : ["Cinta Allah Swt. dan Rasul-Nya"];
+        }
+
+        window.toggleAllKBC = function() {
+            const boxes = Array.from(document.querySelectorAll('input[name="modul-kbc-item"]'));
+            const allChecked = boxes.every(b => b.checked);
+            boxes.forEach(b => b.checked = !allChecked);
+        };
+
+        window.generateModulAI = function() {
+            const mapel = document.getElementById('modul-mapel').value.trim() || "Akidah Akhlak";
             const kelas = document.getElementById('modul-kelas').value;
-            const waktu = document.getElementById('modul-waktu').value;
-            const materi = document.getElementById('modul-materi').value;
+            const waktu = document.getElementById('modul-waktu').value.trim() || "2 x 35 Menit";
+            const materi = document.getElementById('modul-materi').value.trim();
+            const kbcList = getSelectedKBCValues();
+            const kbcText = kbcList.join(", ");
             const model = document.getElementById('modul-model').value;
-            const selectedKBC = Array.from(document.querySelectorAll('input[name="modul-kbc-item"]:checked')).map(cb => cb.value);
-            const sekolah = document.getElementById('prof-sekolah').value;
-            const guru = document.getElementById('prof-guru-nama').value;
-            const guruNip = document.getElementById('prof-guru-nip').value || "-";
-            const kepala = document.getElementById('prof-kepala').value;
-            const kepalaNip = document.getElementById('prof-kepala-nip').value || "-";
 
-            if (!materi.trim()) {
-                showToast("Harap isi Materi Pokok terlebih dahulu!", "info");
+            if (!materi) {
+                showToast("Mohon isi Materi Pokok / Topik terlebih dahulu.", "info");
+                document.getElementById('modul-materi').focus();
                 return;
             }
-
-            if (selectedKBC.length === 0) {
-                showToast("Pilih minimal satu dimensi Panca Cinta KBC!", "info");
-                return;
-            }
-
-            const fokusKBC = selectedKBC.join(', ');
-            const fokusKBCBullets = selectedKBC.map(item => `   - ${item}`).join('\n');
 
             const btn = document.getElementById('btn-generate-modul');
-            const outputDiv = document.getElementById('modul-output');
-            
+            const output = document.getElementById('modul-output');
+
             btn.disabled = true;
             btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Menyusun Modul Ajar KBC...`;
             safeCreateIcons();
 
-            outputDiv.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-slate-400 space-y-3">
-                <i data-lucide="sparkles" class="w-8 h-8 text-amber-400 animate-pulse"></i>
-                <p class="text-sm">AI sedang menyusun Modul Ajar Terintegrasi Kurikulum Berbasis Cinta (KBC)...</p>
-            </div>`;
-            safeCreateIcons();
+            const kbcReflections = kbcList.map(item => {
+                if (item.includes("Allah")) return "• Cinta Allah Swt. dan Rasul-Nya: Menumbuhkan kesadaran spiritual dan rasa syukur kepada Allah Swt. serta meneladani akhlak Rasulullah saw. dalam mempelajari materi.";
+                if (item.includes("Ilmu")) return "• Cinta Ilmu Pengetahuan: Mendorong rasa ingin tahu, berpikir kritis, dan semangat menuntut ilmu sebagai bagian dari ibadah.";
+                if (item.includes("Lingkungan")) return "• Cinta Lingkungan (Ekoteologi): Menumbuhkan kepedulian menjaga kebersihan, kelestarian alam, dan ciptaan Allah di lingkungan madrasah.";
+                if (item.includes("Sesama")) return "• Cinta Diri dan Sesama Manusia: Membiasakan sikap empati, saling menghargai, gotong royong, dan bertutur kata santun antar teman.";
+                return "• Cinta Tanah Air (Hubbul Wathan): Menanamkan semangat persatuan, disiplin, dan kontribusi positif bagi bangsa dan madrasah.";
+            }).join("\n");
 
-            const prompt = `Buatkan Modul Ajar Kurikulum Merdeka Madrasah Ibtidaiyah yang TERINTEGRASI KURIKULUM BERBASIS CINTA (KBC) Kementerian Agama RI yang rapi, humanis, mendalam, dan siap pakai dengan detail berikut:
-- Nama Madrasah: ${sekolah}
-- Nama Penyusun: ${guru} (NIP/NPK: ${guruNip})
-- Kepala Madrasah: ${kepala} (NIP/NPK: ${kepalaNip})
-- Mata Pelajaran: ${mapel}
-- Kelas/Fase: ${kelas}
-- Materi Pokok: ${materi}
-- Alokasi Waktu: ${waktu}
-- Model Pembelajaran: ${model}
-- Fokus Utama Panca Cinta (KBC): ${fokusKBC}
+            setTimeout(() => {
+                const modulText = `MODUL AJAR KURIKULUM MERDEKA (TERINTEGRASI KURIKULUM BERBASIS CINTA)
+====================================================================
+A. INFORMASI UMUM
+• Satuan Pendidikan : ${akademik.sekolahNama}
+• Tahun Ajaran      : ${akademik.tahun} (${akademik.semester})
+• Mata Pelajaran    : ${mapel}
+• Kelas / Fase      : ${kelas}
+• Materi Pokok      : ${materi}
+• Alokasi Waktu     : ${waktu}
+• Model Belajar     : ${model}
+• Fokus Panca Cinta : ${kbcText}
 
-Pastikan ruh Kurikulum Berbasis Cinta (KBC) Kemenag terasa kuat di setiap bagian (suasana belajar penuh kasih sayang, anti-perundungan, ramah anak, empati, dan internalisasi Panca Cinta: Cinta Allah & Rasul-Nya, Cinta Ilmu, Cinta Lingkungan, Cinta Diri & Sesama, Cinta Tanah Air).
+B. TUJUAN PEMBELAJARAN
+1. Peserta didik mampu memahami konsep dan nilai utama terkait "${materi}" secara mendalam dan penuh kesadaran.
+2. Peserta didik mampu menginternalisasi nilai-nilai Panca Cinta (${kbcText}) dalam sikap dan perilaku sehari-hari di madrasah maupun di rumah.
+3. Peserta didik mampu mempresentasikan hasil diskusi/praktik penerapan materi "${materi}" dengan percaya diri dan santun.
 
-Susun dengan format komponen:
-1. INFORMASI UMUM (Identitas Madrasah, Kompetensi Awal, Profil Pelajar Pancasila & Rahmatan lil Alamin [P5-PPRA], serta Dimensi Panca Cinta KBC)
-2. KOMPONEN INTI (Tujuan Pembelajaran berbasis kasih sayang & pemahaman mendalam, Pemahaman Bermakna, Pertanyaan Pemantik yang menggugah empati & cinta)
-3. INTEGRASI NILAI KURIKULUM BERBASIS CINTA (KBC) (Uraian spesifik bagaimana materi "${materi}" menginternalisasikan nilai ${fokusKBC} ke dalam hati dan perilaku siswa)
-4. KEGIATAN PEMBELAJARAN (Pendahuluan dengan sapaan hangat & penuh kasih, Kegiatan Inti sesuai sintaks ${model} yang kolaboratif dan bebas tekanan, Penutup dengan refleksi hati & penguatan karakter cinta)
-5. ASESMEN (Diagnostik Non-Kognitif/Kesiapan Emosional, Formatif Sikap Kasih Sayang & Diskusi, Sumatif Pemahaman Konsep)
-6. PENGESAHAN (Tanda tangan Kepala Madrasah dan Guru Mapel).
-Gunakan bahasa Indonesia yang formal, menyentuh hati, edukatif, dan sesuai standar Kementerian Agama.`;
+C. INTEGRASI PANCA CINTA (KURIKULUM BERBASIS CINTA KEMENAG)
+${kbcReflections}
 
-            try {
-                const apiKey = "";
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }]
-                    })
-                });
+D. LANGKAH-LANGKAH KEGIATAN PEMBELAJARAN
+1. Kegiatan Pendahuluan (10 Menit)
+   • Guru membuka pembelajaran dengan salam hangat, doa bersama, dan sapaan penuh kasih sayang (menghadirkan atmosfer kelas yang aman dan menyenangkan).
+   • Apersepsi: Mengaitkan materi "${materi}" dengan pengalaman nyata peserta didik dalam kehidupan sehari-hari.
+   • Menyampaikan tujuan pembelajaran dan nilai Panca Cinta yang akan ditumbuhkan.
 
-                if (!response.ok) throw new Error("Gagal terhubung ke API");
-                const result = await response.json();
-                const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+2. Kegiatan Inti (${model}) (50 Menit)
+   • Orientasi & Eksplorasi: Peserta didik mengamati fenomena/kisah inspiratif terkait "${materi}" dan mengajukan pertanyaan kritis.
+   • Kolaborasi & Diskusi Kelompok: Peserta didik berdiskusi dalam kelompok kecil secara inklusif dan saling menghargai pendapat untuk memecahkan studi kasus.
+   • Elaborasi Nilai KBC: Guru membimbing peserta didik merefleksikan bagaimana materi "${materi}" memperkuat rasa cinta kepada Allah, sesama, ilmu, dan lingkungan.
+   • Presentasi & Apresiasi: Setiap kelompok menyajikan hasil karya/diskusinya, sementara kelompok lain memberikan umpan balik positif dengan bahasa yang santun.
 
-                if (generatedText) {
-                    outputDiv.textContent = generatedText;
-                    showToast("Modul Ajar Terintegrasi KBC berhasil disusun!");
-                } else {
-                    throw new Error("Respons kosong");
-                }
-            } catch (error) {
-                outputDiv.textContent = `================================================================
-MODUL AJAR KURIKULUM MERDEKA - TERINTEGRASI KURIKULUM BERBASIS CINTA (KBC)
-${sekolah.toUpperCase()}
-================================================================
+3. Kegiatan Penutup (10 Menit)
+   • Refleksi bermakna: Peserta didik menyampaikan satu komitmen kebaikan yang akan dipraktikkan hari ini.
+   • Guru memberikan penguatan, kesimpulan, doa penutup majelis, dan salam.
 
-I. INFORMASI UMUM
-- Penyusun         : ${guru}
-- Satuan Pendidikan: ${sekolah}
-- Mata Pelajaran   : ${mapel}
-- Kelas / Fase     : ${kelas}
-- Materi Pokok     : ${materi}
-- Alokasi Waktu    : ${waktu}
-- Model Belajar    : ${model}
-- Fokus Panca Cinta: ${fokusKBC}
+E. ASESMEN / PENILAIAN
+• Asesmen Diagnostik : Tanya jawab lisan di awal pembelajaran untuk memetakan kesiapan belajar siswa.
+• Asesmen Formatif   : Observasi sikap (empati, kerja sama, adab) dan keaktifan selama diskusi kelompok.
+• Asesmen Sumatif    : Penilaian hasil tugas/presentasi pemahaman konsep "${materi}".
 
-A. Profil Pelajar Pancasila & Rahmatan lil Alamin (P5-PPRA):
-   - Beriman, bertakwa kepada Tuhan YME, dan berakhlak mulia.
-   - Berkeadaban (Ta'addub), Keteladanan (Qudwah), dan Toleransi (Tasamuh).
-
-B. Dimensi Kurikulum Berbasis Cinta (KBC Kemenag):
-   - Cinta Allah Swt. dan Rasul-Nya (Menjalankan ajaran agama atas dasar cinta, bukan paksaan).
-B. Dimensi Kurikulum Berbasis Cinta (KBC Kemenag) yang Diintegrasikan:
-${fokusKBCBullets}
-
-II. KOMPONEN INTI
-1. Tujuan Pembelajaran:
-   Melalui pembelajaran yang penuh kasih sayang dan kolaboratif, peserta didik mampu memahami, menghayati, dan mengamalkan nilai-nilai "${materi}" sebagai wujud nyata cinta kepada Allah Swt., sesama makhluk, dan lingkungan sekitar.
-2. Pemahaman Bermakna:
-   Mempelajari ${materi} bukan sekadar kewajiban hafalan, melainkan jalan untuk menumbuhkan hati yang lembut, penuh empati, dan menebarkan kasih sayang (rahmatan lil 'alamin).
-3. Pertanyaan Pemantik:
-   - Bagaimana perasaan kalian hari ini saat hadir di madrasah yang penuh kasih sayang ini?
-   - Mengapa mempelajari "${materi}" dapat membuat kita semakin mencintai Allah dan menyayangi sesama teman?
-
-III. INTEGRASI NILAI KURIKULUM BERBASIS CINTA (KBC)
-- Fokus Nilai (${fokusKBC}):
-  Guru mengaitkan materi "${materi}" dengan pembiasaan perilaku penuh kasih sayang di kelas: mendengarkan pendapat teman dengan santun, membantu teman yang kesulitan belajar, menjaga kebersihan kelas sebagai wujud cinta lingkungan, serta mensyukuri nikmat ilmu dari Allah Swt.
-
-IV. KEGIATAN PEMBELAJARAN
-A. Pendahuluan (10 Menit) - Sapaan Hangat & Koneksi Hati
-   - Guru menyambut siswa dengan senyum tulus, salam hangat, dan menanyakan kabar perasaan siswa hari ini (check-in emosional).
-   - Berdoa bersama dengan khusyuk sebagai wujud Cinta Allah dan Rasul-Nya.
-   - Apersepsi penuh motivasi yang menghubungkan pengalaman sehari-hari siswa dengan "${materi}".
-B. Kegiatan Inti (50 Menit) - Sintaks ${model} Berbasis Kasih Sayang
-   - Orientasi Masalah / Stimulasi: Guru menyajikan kisah inspiratif atau media visual tentang ${materi} dengan bahasa yang menggugah empati.
-   - Eksplorasi & Kolaborasi: Siswa berdiskusi dalam kelompok kecil secara setara dan saling menghargai (bebas dari perundungan/ejekan).
-   - Presentasi Penuh Apresiasi: Setiap kelompok menyampaikan hasilnya dan mendapatkan apresiasi positif dari guru serta teman-teman.
-   - Penguatan Makna: Guru meluruskan konsep dan meneguhkan nilai-nilai Panca Cinta dalam materi ${materi}.
-C. Penutup (10 Menit) - Refleksi Hati & Doa
-   - Siswa menyampaikan satu hal baik yang mereka pelajari dan akan dilakukan hari ini sebagai wujud cinta sesama/lingkungan.
-   - Guru memberikan umpan balik yang membesarkan hati siswa, ditutup dengan doa kafaratul majelis dan salam.
-
-V. ASESMEN / PENILAIAN
-- Asesmen Diagnostik (Non-Kognitif): Pemetaan kesiapan emosional dan kenyamanan belajar siswa di awal kelas.
-- Asesmen Formatif: Observasi sikap empati, kerja sama kelompok, dan keaktifan tanya jawab.
-- Asesmen Sumatif: Tes tertulis (5 soal pemahaman konsep & studi kasus penerapan ${materi} dalam kehidupan sehari-hari).
-
-Mengetahui,                                 Subang, Desember 2026
-Kepala ${sekolah}                      Guru Mata Pelajaran,
+Mengetahui,                                         Subang, ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+Kepala ${akademik.sekolahNama}                      Guru Mata Pelajaran,
 
 
-(${kepala})                  (${guru})
-NIP/NPK. ${kepalaNip}                       NIP/NPK. ${guruNip}`;
-                showToast("Modul Ajar Terintegrasi KBC berhasil disusun!");
-            } finally {
+${akademik.sekolahKepala}                           ${akademik.guruNama}
+NIP/NPK. ${akademik.sekolahKepalaNip || '-'}        NIP/NPK. ${akademik.guruNip || '-'}`;
+
+                lastGeneratedModulMeta = {
+                    mapel, kelas, waktu, materi, kbcList, kbcText, model, modulText
+                };
+
+                output.innerText = modulText;
                 btn.disabled = false;
                 btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i> Susun Modul Ajar KBC Sekarang`;
                 safeCreateIcons();
-            }
+                showToast("Modul Ajar KBC berhasil disusun!");
+            }, 500);
         };
 
         window.copyModulText = function() {
             const text = document.getElementById('modul-output').innerText;
+            if (!text || text.includes("Silakan isi form")) {
+                showToast("Belum ada draf modul untuk disalin.", "info");
+                return;
+            }
             const textarea = document.createElement('textarea');
             textarea.value = text;
             document.body.appendChild(textarea);
@@ -2241,112 +2465,86 @@ NIP/NPK. ${kepalaNip}                       NIP/NPK. ${guruNip}`;
         };
 
         function buildPrintableModulHTML() {
-            const sekolah = document.getElementById('prof-sekolah').value || "MIS MQ AN-NUUR";
-            const alamat = document.getElementById('prof-alamat').value || "Jl. Pesantren MQ An-Nuur, Kab. Subang, Jawa Barat";
-            const nsm = document.getElementById('prof-nsm').value || "-";
-            const npsn = document.getElementById('prof-npsn').value || "-";
-            const rawContent = document.getElementById('modul-output').innerText || "";
-            const escapedContent = rawContent
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
-
-            const logoCell = akademik.sekolahLogo
-                ? '<td style="width: 80px; text-align: center; vertical-align: middle;"><img src="' + akademik.sekolahLogo + '" style="width:68px;height:68px;object-fit:contain;" /></td>'
+            const text = document.getElementById('modul-output').innerText;
+            const logoHtml = akademik.sekolahLogo
+                ? `<img src="${akademik.sekolahLogo}" style="width:64px;height:64px;object-fit:contain;" />`
                 : "";
 
-            return [
-                '<div style="font-family: \'Times New Roman\', Times, serif; color: #111827; padding: 20px 28px; line-height: 1.55;">',
-                '<table style="width: 100%; border-bottom: 3px double #000000; padding-bottom: 10px; margin-bottom: 18px;">',
-                '<tr>',
-                logoCell,
-                '<td style="text-align: center; vertical-align: middle;">',
-                '<div style="font-size: 13pt; font-weight: bold; letter-spacing: 0.5px;">KEMENTERIAN AGAMA REPUBLIK INDONESIA</div>',
-                '<div style="font-size: 15pt; font-weight: bold; margin: 2px 0;">' + sekolah.toUpperCase() + '</div>',
-                '<div style="font-size: 9.5pt; color: #374151;">NSM: ' + nsm + ' | NPSN: ' + npsn + '</div>',
-                '<div style="font-size: 9.5pt; color: #374151;">' + alamat + '</div>',
-                '</td>',
-                '</tr>',
-                '</table>',
-                '<div style="white-space: pre-wrap; font-size: 11pt; text-align: left;">' + escapedContent + '</div>',
-                '</div>'
-            ].join('');
+            return `
+                <div style="font-family: 'Times New Roman', Times, serif; color: #111827; padding: 12px 18px; line-height: 1.55;">
+                    <table style="width: 100%; border-bottom: 3px double #111827; padding-bottom: 10px; margin-bottom: 16px;">
+                        <tr>
+                            ${logoHtml ? `<td style="width: 76px; text-align: center; vertical-align: middle;">${logoHtml}</td>` : ''}
+                            <td style="text-align: center; vertical-align: middle;">
+                                <div style="font-size: 12pt; font-weight: bold;">KEMENTERIAN AGAMA REPUBLIK INDONESIA</div>
+                                <div style="font-size: 14pt; font-weight: bold;">${akademik.sekolahNama.toUpperCase()}</div>
+                                <div style="font-size: 9.5pt; color: #374151;">NSM: ${akademik.sekolahNsm} | NPSN: ${akademik.sekolahNpsn}</div>
+                                <div style="font-size: 9.5pt; color: #374151;">${akademik.sekolahAlamat}</div>
+                            </td>
+                        </tr>
+                    </table>
+                    <pre style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; white-space: pre-wrap; margin: 0;">${text}</pre>
+                </div>
+            `;
         }
 
         window.downloadModulDOCX = function() {
-            const content = document.getElementById('modul-output').innerText.trim();
-            if (!content || content.startsWith("Silakan isi form")) {
-                showToast("Susun modul ajar terlebih dahulu sebelum mengunduh!", "info");
+            const text = document.getElementById('modul-output').innerText;
+            if (!text || text.includes("Silakan isi form")) {
+                showToast("Susun modul ajar terlebih dahulu sebelum mengunduh.", "info");
                 return;
             }
-
-            const mapel = (document.getElementById('modul-mapel').value || "Mapel").replace(/\s+/g, '_');
-            const materi = (document.getElementById('modul-materi').value || "Materi").slice(0, 25).replace(/\s+/g, '_');
-            const printableBody = buildPrintableModulHTML();
-
-            const docHtml = [
-                "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>",
-                "<head><meta charset='utf-8'><title>Modul Ajar KBC</title></head>",
-                "<body>",
-                printableBody,
-                "</" + "body>",
-                "</" + "html>"
-            ].join('');
-
-            const blob = new Blob(['\ufeff', docHtml], {
-                type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-            });
+            const htmlContent = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>Modul Ajar KBC</title></head>
+                <body>${buildPrintableModulHTML()}</body>
+                </html>
+            `;
+            const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
+            const mapelName = (lastGeneratedModulMeta?.mapel || "Modul_Ajar").replace(/\s+/g, '_');
             a.href = url;
-            a.download = `Modul_Ajar_KBC_${mapel}_${materi}.docx`;
+            a.download = `Modul_Ajar_KBC_${mapelName}.doc`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast("Modul Ajar berhasil diunduh dalam format .DOCX!");
+            showToast("Modul Ajar (.doc/.docx) berhasil diunduh!");
         };
 
         window.downloadModulPDF = function() {
-            const content = document.getElementById('modul-output').innerText.trim();
-            if (!content || content.startsWith("Silakan isi form")) {
-                showToast("Susun modul ajar terlebih dahulu sebelum mengunduh!", "info");
+            const text = document.getElementById('modul-output').innerText;
+            if (!text || text.includes("Silakan isi form")) {
+                showToast("Susun modul ajar terlebih dahulu sebelum mengunduh.", "info");
                 return;
             }
-
             if (typeof html2pdf === 'undefined') {
                 showToast("Library PDF sedang dimuat, silakan coba sesaat lagi.", "info");
                 return;
             }
-
-            const mapel = (document.getElementById('modul-mapel').value || "Mapel").replace(/\s+/g, '_');
-            const materi = (document.getElementById('modul-materi').value || "Materi").slice(0, 25).replace(/\s+/g, '_');
-
             const container = document.createElement('div');
-            container.style.background = '#ffffff';
             container.innerHTML = buildPrintableModulHTML();
+            const mapelName = (lastGeneratedModulMeta?.mapel || "Modul_Ajar").replace(/\s+/g, '_');
 
-            const opt = {
+            showToast("Menyiapkan PDF Modul Ajar...", "info");
+            html2pdf().set({
                 margin: [12, 12, 12, 12],
-                filename: `Modul_Ajar_KBC_${mapel}_${materi}.pdf`,
+                filename: `Modul_Ajar_KBC_${mapelName}.pdf`,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2, useCORS: true },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
-
-            showToast("Menyiapkan dokumen PDF...", "info");
-            html2pdf().set(opt).from(container).save().then(() => {
-                showToast("Modul Ajar berhasil diunduh dalam format .PDF!");
+            }).from(container).save().then(() => {
+                showToast("Modul Ajar (.pdf) berhasil diunduh!");
             });
         };
 
         // ==========================================
-        // 6. PROFIL & MANAJEMEN SIKLUS AKADEMIK
+        // 6. PROFIL, LOGO MADRASAH & SIKLUS AKADEMIK
         // ==========================================
         window.handleLogoUpload = function(event) {
             const file = event.target.files[0];
             if (!file) return;
-
             if (file.size > 2 * 1024 * 1024) {
-                showToast("Ukuran logo maksimal 2MB.", "info");
+                showToast("Ukuran gambar maksimal 2MB.", "info");
                 return;
             }
 
@@ -2355,29 +2553,24 @@ NIP/NPK. ${kepalaNip}                       NIP/NPK. ${guruNip}`;
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
-                    const maxDim = 200;
-                    let width = img.width;
-                    let height = img.height;
-                    if (width > height) {
-                        if (width > maxDim) {
-                            height *= maxDim / width;
-                            width = maxDim;
-                        }
-                    } else {
-                        if (height > maxDim) {
-                            width *= maxDim / height;
-                            height = maxDim;
-                        }
+                    const maxSize = 240;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > h && w > maxSize) {
+                        h = Math.round((h * maxSize) / w);
+                        w = maxSize;
+                    } else if (h > maxSize) {
+                        w = Math.round((w * maxSize) / h);
+                        h = maxSize;
                     }
-                    canvas.width = width;
-                    canvas.height = height;
+                    canvas.width = w;
+                    canvas.height = h;
                     const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, width, height);
-
-                    akademik.sekolahLogo = canvas.toDataURL('image/png');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    akademik.sekolahLogo = canvas.toDataURL('image/png', 0.9);
                     saveAllToCloud();
                     applyLogoToUI();
-                    showToast("Logo madrasah berhasil diunggah ke Cloud!");
+                    showToast("Logo madrasah berhasil diperbarui!");
                 };
                 img.src = e.target.result;
             };
